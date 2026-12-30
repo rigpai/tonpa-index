@@ -161,6 +161,8 @@ export async function build({
 
 async function main() {
 	const { values } = parseArgs({ options: { fresh: { type: 'boolean' } } });
+	// Before anything can fail, so that an older build is never mistaken for this one.
+	await rm(here('../out'), { recursive: true, force: true });
 	const pinned = (await readFile(here('../mise.toml'), 'utf8')).match(
 		/yidam" = \{ version = "([^"]+)"/,
 	)[1];
