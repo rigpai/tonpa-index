@@ -1,0 +1,7 @@
+{
+	"repository": "goedelsoup/civic-infrastructure",
+	"title": "civic-infrastructure",
+	"description": "What a city's built systems cost to build and run, how they perform under load, and how they fail.",
+	"license": "MIT",
+	"license_note": "The sources it studies keep licenses of their own."
+}

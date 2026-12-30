@@ -1,0 +1,7 @@
+{
+	"repository": "goedelsoup/urban-land-markets",
+	"title": "urban-land-markets",
+	"description": "How rents, land values and location choices respond to access, amenity and policy.",
+	"license": "MIT",
+	"license_note": "The sources it studies keep licenses of their own."
+}
