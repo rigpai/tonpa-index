@@ -20,6 +20,8 @@ export interface Facts {
 	committed_at: string;
 	yidam: string;
 	genesis_hash: string;
+	/** The hash of its files.json, when it is hosted. */
+	files_sha256: string | null;
 }
 
 export interface Release {

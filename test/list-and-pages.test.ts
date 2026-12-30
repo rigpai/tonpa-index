@@ -96,6 +96,7 @@ test('the pages escape text, load nothing, and offer an install only for a relea
 		address: 'https://t.example/o/a',
 		yidam: '1',
 		genesis_hash: 'abc',
+		files_sha256: null,
 		notes: 1234,
 		commit: 'abcdef0123456789',
 		committed_at: '2026-12-29T23:00:00-05:00',

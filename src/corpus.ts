@@ -129,7 +129,8 @@ export async function make(
 	const manifest = await readManifest(join(out, 'bundle.yiz'));
 	assertAllowed(manifest, expected);
 
-	await writeFile(join(out, 'files.json'), await inventory(out));
+	const files = await inventory(out);
+	await writeFile(join(out, 'files.json'), files);
 	return {
 		hosted: Boolean(expected.address),
 		address: field(manifest, 'public_base') ?? null,
@@ -146,6 +147,7 @@ export async function make(
 		yidam: await version(),
 		// `refusal` has seen that it is there.
 		genesis_hash: field(manifest, 'genesis_hash') as string,
+		files_sha256: expected.address ? sha256(files) : null,
 	};
 }
 
