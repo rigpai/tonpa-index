@@ -1,0 +1,7 @@
+{
+	"repository": "goedelsoup/city-engine",
+	"title": "city-engine",
+	"description": "A city-builder game engine whose simulation rests on six research corpora instead of hand-tuned constants.",
+	"license": "MIT OR Apache-2.0",
+	"license_note": "Neither covers the published research its figures come from."
+}
