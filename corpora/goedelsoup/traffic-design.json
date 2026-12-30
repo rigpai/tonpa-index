@@ -1,0 +1,7 @@
+{
+	"repository": "goedelsoup/traffic-design",
+	"title": "traffic-design",
+	"description": "How people move through shared space, and how a given traffic design will behave.",
+	"license": "MIT",
+	"license_note": "The sources it studies, and the vehicle and pedestrian data in its repository, keep licenses of their own."
+}

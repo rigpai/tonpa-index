@@ -11,10 +11,10 @@ import { about, home, missing } from '../src/page.ts';
 
 // ── the list ────────────────────────────────────────────────────────────────
 
-test('the committed list is valid, and lists klik-klak', async () => {
+test('the committed list is valid, and lists these corpora', async () => {
 	assert.deepEqual(
 		(await readList()).map(({ id }) => id),
-		['goedelsoup/klik-klak'],
+		['goedelsoup/klik-klak', 'goedelsoup/traffic-design'],
 	);
 });
 
