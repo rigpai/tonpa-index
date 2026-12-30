@@ -1,0 +1,7 @@
+{
+	"repository": "goedelsoup/travel-demand",
+	"title": "travel-demand",
+	"description": "How travellers choose whether, where, how and when to go, and how those choices load a network.",
+	"license": "MIT",
+	"license_note": "It does not cover the sources it studies, or the road travel-time files in its repository."
+}

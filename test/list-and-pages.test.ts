@@ -14,7 +14,14 @@ import { about, home, missing } from '../src/page.ts';
 test('the committed list is valid, and lists these corpora', async () => {
 	assert.deepEqual(
 		(await readList()).map(({ id }) => id),
-		['goedelsoup/klik-klak', 'goedelsoup/traffic-design'],
+		[
+			'goedelsoup/civic-infrastructure',
+			'goedelsoup/klik-klak',
+			'goedelsoup/traffic-design',
+			'goedelsoup/travel-demand',
+			'goedelsoup/urban-environment-health',
+			'goedelsoup/urban-land-markets',
+		],
 	);
 });
 

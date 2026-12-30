@@ -1,0 +1,7 @@
+{
+	"repository": "goedelsoup/urban-environment-health",
+	"title": "urban-environment-health",
+	"description": "What exposures a city's form and flows produce, and what health burden follows.",
+	"license": "MIT",
+	"license_note": "The sources it studies keep licenses of their own."
+}
