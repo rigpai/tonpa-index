@@ -101,6 +101,18 @@ mise run build   # the whole site, into out/
 The code is TypeScript, which Node runs as it is, so there is no build step for it. Oxlint lints it, Biome formats it and
 Vitest runs the tests. `npm run format` formats it.
 
+The site's own pages use the RigpAI design. [`vendor/rigpai/`](vendor/rigpai) is an unmodified copy of part of a release of
+[`rigpai/design`](https://github.com/rigpai/design), and `VERSION` there says which. A test compares it with `SHA256SUMS`, so
+do not edit it by hand. [`src/site.css`](src/site.css) holds the layout and uses only the design's values. The pages load
+files from `/_assets/`, so look at them through a web server:
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1 --directory out
+```
+
+To move to a newer design, check `rigpai-v….tar.gz` against the release's `SHA256SUMS`, copy the same files from it, and
+write their hashes to `vendor/rigpai/SHA256SUMS`.
+
 To move to a newer yidam, change its version in `mise.toml`, then run
 `mise lock --platform linux-x64,linux-arm64,macos-arm64`, which records the hashes.
 
@@ -128,12 +140,8 @@ has to keep running.
       and that the lock records the new address. Waits for: 5.
 - [x] **8. Remove the old build code** from `goedelsoup.io`. Waits for: 6.
 
-## Unfinished
-
-- **The design.** The site uses a small plain stylesheet, [`src/site.css`](src/site.css). When `rigpai/design` has a
-  release, replace it with a pinned copy of the `rigpai` bundle.
-
 ## License
 
 The code is under the [MIT License](LICENSE). The entries in `corpora/` and the published `index.json` are under
-[CC0 1.0](LICENSE-LIST). Each corpus has its own license.
+[CC0 1.0](LICENSE-LIST). Each corpus has its own license. `vendor/rigpai/` is under the MIT License, and its fonts are under the
+SIL Open Font License, with a copy beside each.

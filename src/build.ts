@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Refusal, head, latestRelease, make, said, version } from './corpus.ts';
+import { writeDesign } from './design.ts';
 import { readList, validIndex } from './list.ts';
 import { keep, liveIndex } from './live.ts';
 import { about, home, missing } from './page.ts';
@@ -163,13 +164,13 @@ export async function build({
 		...(rehearsal && { rehearsal: true }),
 		corpora,
 	});
-	const css = await readFile(here('./site.css'), 'utf8');
 	const aboutFolder = join(out, 'about');
 	await mkdir(aboutFolder, { recursive: true });
-	const page = { css, rehearsal: Boolean(rehearsal) };
+	const style = await writeDesign(out);
+	const page = { site, style, rehearsal: Boolean(rehearsal) };
 	await writeFile(join(out, 'index.html'), home(corpora, page));
 	await writeFile(join(aboutFolder, 'index.html'), about(page));
-	await writeFile(join(out, '404.html'), missing(site, page));
+	await writeFile(join(out, '404.html'), missing(page));
 	await writeFile(
 		join(out, 'index.schema.json'),
 		await readFile(here('../schema/index.schema.json')),

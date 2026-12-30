@@ -1,4 +1,5 @@
-// The three pages this site writes itself. Each holds its own styles, so it needs no other file and works at any address.
+// The three pages this site writes itself. They load only the files that design.ts writes, and run no JavaScript.
+import { ASSETS } from './design.ts';
 import type { Corpus } from './types.ts';
 
 const REPOSITORY = 'https://github.com/rigpai/tonpa-index';
@@ -17,36 +18,61 @@ const inWords = (iso: string) =>
 	}).format(new Date(iso));
 
 interface Options {
-	css: string;
+	/** Where the site is served, with no final slash. */
+	site: string;
+	/** The stylesheet's address, from the site's root. */
+	style: string;
 	rehearsal?: boolean;
 }
 
-/** `up` leads from the page to the home page. */
+interface Page {
+	title: string;
+	/** Leads from the page to the home page. */
+	up: string;
+	/** Which item of the menu this page is. */
+	here?: 'home' | 'about';
+	intro?: string;
+	body: string;
+}
+
 const page = (
-	{ title, up, body }: { title: string; up: string; body: string },
-	{ css, rehearsal }: Options,
-) => `<!doctype html>
+	{ title, up, here, intro, body }: Page,
+	{ site, style, rehearsal }: Options,
+) => {
+	const root = html(up);
+	const assets = `${root}${ASSETS}`;
+	const current = (item: Page['here']) =>
+		item === here ? ' aria-current="page"' : '';
+	return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'">
 <meta name="referrer" content="no-referrer">${rehearsal ? '\n<meta name="robots" content="noindex">' : ''}
 <title>${html(title)} · tonpa index</title>
-<link rel="icon" href="data:,">
-<style>
-${css}</style>
+<meta property="og:title" content="${html(title)} · tonpa index">
+<meta property="og:image" content="${html(site)}/${ASSETS}/social.png">
+<link rel="icon" href="${assets}/favicon.svg">
+<link rel="apple-touch-icon" href="${assets}/app-icon-180.png">
+<link rel="stylesheet" href="${root}${style}">
 </head>
 <body>
 <header>
+<a class="site" href="${root}">
+<picture><source srcset="${assets}/logo-dark.svg" media="(prefers-color-scheme: dark)"><img src="${assets}/logo.svg" alt="RigpAI" width="101" height="24"></picture>
+<span>tonpa index</span>
+</a>
 <nav aria-label="Site">
-<a href="${html(up)}">Corpora</a>
-<a href="${html(up)}about/">About</a>
+<a href="${root}"${current('home')}>Corpora</a>
+<a href="${root}about/"${current('about')}>About</a>
 <a href="${REPOSITORY}">Source</a>
 </nav>
 </header>
 <main>
-<h1>${html(title)}</h1>${rehearsal ? '\n<p class="notice">This is a test copy. Do not cite or link to its addresses.</p>' : ''}
+<div class="top">
+<h1>${html(title)}</h1>${rehearsal ? '\n<p class="notice">This is a test copy. Do not cite or link to its addresses.</p>' : ''}${intro ? `\n<p class="intro">${intro}</p>` : ''}
+</div>
 ${body}
 </main>
 <footer>
@@ -55,13 +81,16 @@ ${body}
 </body>
 </html>
 `;
+};
 
 const row = (term: string, value: string) =>
-	`<dt>${term}</dt><dd>${value}</dd>`;
+	`<div><dt>${term}</dt><dd>${value}</dd></div>`;
 
 const entry = (corpus: Corpus) => {
 	const { id, repository, title, license, license_note, commit } = corpus;
-	const read = corpus.hosted ? `./${id}/` : (corpus.address ?? repository);
+	const address = corpus.address ?? repository;
+	const read = corpus.hosted ? `./${id}/` : address;
+	const name = html(repository.replace('https://github.com/', ''));
 	const rows = [
 		row('Notes', corpus.notes.toLocaleString('en-US')),
 		row(
@@ -72,23 +101,20 @@ const entry = (corpus: Corpus) => {
 			'License',
 			html(license_note ? `${license}. ${license_note}` : license),
 		),
-		row(
-			'Source',
-			`<a href="${html(repository)}">${html(repository.replace('https://github.com/', ''))}</a>`,
-		),
+		row('Source', `<a href="${html(repository)}">${name}</a>`),
 	];
-	if (corpus.release)
-		rows.push(
-			row('Release', html(corpus.release.tag)),
-			row(
-				'Install',
-				`<code>yidam tonpa add ${html(repository.replace('https://github.com/', ''))}</code>`,
-			),
-		);
-	return `<section>
+	let install = '';
+	if (corpus.release) {
+		rows.push(row('Release', html(corpus.release.tag)));
+		install = `\n<p class="install"><span>Install</span> <code>yidam tonpa add ${name}</code></p>`;
+	}
+	return `<section class="corpus">
+<div class="what">
 <h2><a href="${html(read)}">${html(title)}</a></h2>
-<p>${html(corpus.description)}</p>
-<dl>
+<p class="address">${html(address.replace('https://', ''))}</p>
+<p>${html(corpus.description)}</p>${install}
+</div>
+<dl class="facts">
 ${rows.join('\n')}
 </dl>
 </section>`;
@@ -100,8 +126,10 @@ export const home = (corpora: Corpus[], options: Options) =>
 		{
 			title: 'Corpora',
 			up: './',
-			body: `<p>A corpus is a Git repository of linked notes, kept with <a href="https://github.com/goedelsoup/yidam">yidam</a>. These can be read, cited and installed. The same list is in <a href="./index.json">index.json</a>.</p>
-${corpora.map(entry).join('\n')}`,
+			here: 'home',
+			intro:
+				'A corpus is a Git repository of linked notes, kept with <a href="https://github.com/goedelsoup/yidam">yidam</a>. These can be read, cited and installed. The same list is in <a href="./index.json">index.json</a>.',
+			body: corpora.map(entry).join('\n'),
 		},
 		options,
 	);
@@ -111,33 +139,34 @@ export const about = (options: Options) =>
 		{
 			title: 'About this index',
 			up: '../',
-			body: `<p>This is a list of addresses. Each entry says where a corpus lives, what it is, and how to install it.</p>
+			here: 'about',
+			body: `<div class="prose">
+<p>This is a list of addresses. Each entry says where a corpus lives, what it is, and how to install it.</p>
 <p>It is not a registry. It does not own names, accept uploads, store bundles for installing or choose versions. Being listed does not mean that a corpus is correct.</p>
-
 <h2>Installing a corpus</h2>
 <p><code>yidam tonpa add owner/repo</code> installs a corpus from its own release on GitHub. yidam does not read this site, and keeps working when it is down.</p>
 <p>The <code>sha256</code> in <a href="../index.json">index.json</a> is information. The <code>tonpa.lock</code> in your own corpus decides what is installed.</p>
-
 <h2>Citing a note</h2>
 <p>Each note in a corpus hosted here has an address, <code>/owner/repo/node/class/name</code>. It stays the same if the repository is renamed or moves.</p>
-
 <h2>Adding a corpus</h2>
 <p>Its owner opens a pull request with one small file. The corpus has to be public, state its license, say in <code>.yidam/publishable</code> who may read it and why, and pass <code>yidam graph-check</code>. <a href="${REPOSITORY}#adding-a-corpus">The steps are in the README</a>.</p>
-
 <h2>Correcting or removing one</h2>
 <p><a href="${REPOSITORY}/issues">Open an issue</a>, whether or not the corpus is yours. If the reason is private, leave it out and ask to be contacted. Mistakes in the notes are best reported to the corpus itself.</p>
-<p>Removing a corpus from the list removes its pages here. Copies that people have already downloaded cannot be recalled.</p>`,
+<p>Removing a corpus from the list removes its pages here. Copies that people have already downloaded cannot be recalled.</p>
+</div>`,
 		},
 		options,
 	);
 
 /** Served at every address that holds nothing, so its links are absolute. */
-export const missing = (site: string, options: Options) =>
+export const missing = (options: Options) =>
 	page(
 		{
 			title: 'Nothing here',
-			up: `${site}/`,
-			body: `<p>The note may have been renamed or removed since it was linked. <a href="${html(site)}/">See the corpora</a>, and search the one it came from.</p>`,
+			up: `${options.site}/`,
+			body: `<div class="prose">
+<p>The note may have been renamed or removed since it was linked. <a href="${html(options.site)}/">See the corpora</a>, and search the one it came from.</p>
+</div>`,
 		},
 		options,
 	);
