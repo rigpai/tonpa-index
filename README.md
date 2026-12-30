@@ -101,17 +101,18 @@ mise run build   # the whole site, into out/
 The code is TypeScript, which Node runs as it is, so there is no build step for it. Oxlint lints it, Biome formats it and
 Vitest runs the tests. `npm run format` formats it.
 
-The site's own pages use the RigpAI design. [`vendor/rigpai/`](vendor/rigpai) is an unmodified copy of part of a release of
-[`rigpai/design`](https://github.com/rigpai/design), and `VERSION` there says which. A test compares it with `SHA256SUMS`, so
-do not edit it by hand. [`src/site.css`](src/site.css) holds the layout and uses only the design's values. The pages load
+The site uses fonts and tokens from [`vendor/rigpai/`](vendor/rigpai) and Cuttings artwork from
+[`vendor/tonpa/`](vendor/tonpa). Each is a subset of a [design release](https://github.com/rigpai/design).
+Tests check both copies against their release checksums. [`src/site.css`](src/site.css) holds the layout and uses only the design's values. The pages load
 files from `/_assets/`, so look at them through a web server:
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1 --directory out
 ```
 
-To move to a newer design, check `rigpai-v….tar.gz` against the release's `SHA256SUMS`, copy the same files from it, and
-write their hashes to `vendor/rigpai/SHA256SUMS`.
+To update a design bundle, verify its archive against the release’s `SHA256SUMS`. Copy the files listed in
+`vendor/<bundle>/SHA256SUMS` from the matching archive and replace the list with the corresponding lines from the
+archive’s checksum file. The artwork URLs include the tonpa version to refresh cached logos.
 
 To move to a newer yidam, change its version in `mise.toml`, then run
 `mise lock --platform linux-x64,linux-arm64,macos-arm64`, which records the hashes.
@@ -143,5 +144,5 @@ has to keep running.
 ## License
 
 The code is under the [MIT License](LICENSE). The entries in `corpora/` and the published `index.json` are under
-[CC0 1.0](LICENSE-LIST). Each corpus has its own license. `vendor/rigpai/` is under the MIT License, and its fonts are under the
+[CC0 1.0](LICENSE-LIST). Each corpus has its own license. The two vendored design bundles are under the MIT License, and the fonts are under the
 SIL Open Font License, with a copy beside each.

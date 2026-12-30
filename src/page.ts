@@ -1,5 +1,5 @@
 // The three pages this site writes itself. They load only the files that design.ts writes, and run no JavaScript.
-import { ASSETS } from './design.ts';
+import { ASSETS, artworkVersion } from './design.ts';
 import type { Corpus } from './types.ts';
 
 const REPOSITORY = 'https://github.com/rigpai/tonpa-index';
@@ -52,16 +52,16 @@ const page = (
 <meta name="referrer" content="no-referrer">${rehearsal ? '\n<meta name="robots" content="noindex">' : ''}
 <title>${html(title)} · tonpa index</title>
 <meta property="og:title" content="${html(title)} · tonpa index">
-<meta property="og:image" content="${html(site)}/${ASSETS}/social.png">
-<link rel="icon" href="${assets}/favicon.svg">
-<link rel="apple-touch-icon" href="${assets}/app-icon-180.png">
+<meta property="og:image" content="${html(site)}/${ASSETS}/social.png?v=${artworkVersion}">
+<link rel="icon" href="${assets}/favicon.svg?v=${artworkVersion}">
+<link rel="apple-touch-icon" href="${assets}/app-icon-180.png?v=${artworkVersion}">
 <link rel="stylesheet" href="${root}${style}">
 </head>
 <body>
 <header>
 <a class="site" href="${root}">
-<picture><source srcset="${assets}/logo-dark.svg" media="(prefers-color-scheme: dark)"><img src="${assets}/logo.svg" alt="RigpAI" width="93" height="24"></picture>
-<span>tonpa index</span>
+<picture><source srcset="${assets}/logo-dark.svg?v=${artworkVersion}" media="(prefers-color-scheme: dark)"><img src="${assets}/logo.svg?v=${artworkVersion}" alt="tonpa" width="85" height="24"></picture>
+<span>index</span>
 </a>
 <nav aria-label="Site">
 <a href="${root}"${current('home')}>Corpora</a>
