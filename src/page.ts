@@ -60,7 +60,7 @@ const page = (
 <body>
 <header>
 <a class="site" href="${root}">
-<picture><source srcset="${assets}/logo-dark.svg" media="(prefers-color-scheme: dark)"><img src="${assets}/logo.svg" alt="RigpAI" width="101" height="24"></picture>
+<picture><source srcset="${assets}/logo-dark.svg" media="(prefers-color-scheme: dark)"><img src="${assets}/logo.svg" alt="RigpAI" width="93" height="24"></picture>
 <span>tonpa index</span>
 </a>
 <nav aria-label="Site">
