@@ -2,7 +2,8 @@
 //
 //   node src/build.ts [--fresh]
 //
-// `--fresh` builds every corpus without asking the live site what it holds. $YIDAM names the binary, or `yidam` on PATH.
+// `--fresh` builds every corpus without asking the live site what it holds, so never deploy such a build over a live site.
+// $YIDAM names the binary, or `yidam` on PATH.
 //
 // A corpus that cannot be built keeps the copy that is live. The others are still built, and the exit status is 1. When
 // going on could lose live pages, nothing is written: out/index.json is missing.
@@ -35,6 +36,7 @@ const factsOf = (corpus: Corpus): Facts => ({
 	committed_at: corpus.committed_at,
 	yidam: corpus.yidam,
 	genesis_hash: corpus.genesis_hash,
+	files_sha256: corpus.files_sha256,
 });
 
 export interface Options extends Partial<Source> {
@@ -92,7 +94,7 @@ export async function build({
 			const clear = () => rm(pages, { recursive: true, force: true });
 			const copyLive = async (corpus: Corpus) => {
 				await clear();
-				if (corpus.hosted) await keep(site, id, pages);
+				if (corpus.hosted) await keep(site, id, corpus.files_sha256, pages);
 				return factsOf(corpus);
 			};
 
@@ -107,7 +109,11 @@ export async function build({
 					(!hosted || old.address === expected.address)
 				) {
 					// If the live copy is damaged, it is built again.
-					facts = (await copyLive(old).catch(clear)) ?? undefined;
+					facts = await copyLive(old).catch(async (error: unknown) => {
+						console.log(`${id}: built again, because ${said(error)}`);
+						await clear();
+						return undefined;
+					});
 					if (facts) outcome = 'unchanged';
 				}
 				if (!facts) {

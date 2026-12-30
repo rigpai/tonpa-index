@@ -86,7 +86,8 @@ its last good copy and turns the run red until someone decides.
   the run turns red and says why.
 
 If the live site cannot be read, the build stops and nothing is deployed, because GitHub Pages replaces the whole site each
-time. Pull requests test and build everything, and never deploy.
+time. GitHub's CDN can answer with a copy up to ten minutes old. The build notices when that matters: it builds the corpus
+again, or stops when it cannot. Run it again ten minutes later. Pull requests test and build everything, and never deploy.
 
 GitHub turns off the daily run after 60 days without activity in the repository. To turn it on again, open the Publish
 workflow under Actions and choose **Enable workflow**.

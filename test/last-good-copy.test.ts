@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'vitest';
+import { sha256 } from '../src/corpus.ts';
 import {
 	answers,
 	clearAnswers,
@@ -69,6 +70,11 @@ test('nothing is written when live pages could be lost', async () => {
 	await assert.rejects(run(['me/a']), /answered 503/);
 	nothing();
 	clearAnswers();
+	// An old answer from the CDN can say that there is no site.
+	answers['/site/index.json'] = { status: 404 };
+	await assert.rejects(run(['me/a']), /answered 404/);
+	nothing();
+	clearAnswers();
 
 	// Damaged, and still possible to build: built again.
 	await writeFile(join(live, 'me/a/web.config.json'), 'damaged');
@@ -79,11 +85,26 @@ test('nothing is written when live pages could be lost', async () => {
 	);
 	// Damaged, and not possible to build.
 	await rm(at, { recursive: true });
-	await assert.rejects(run(['me/a']), /is missing or changed/);
+	await assert.rejects(run(['me/a']), /answered 404|has changed/);
 	nothing();
 
 	await assert.rejects(run(['me/none'], { fresh: true }), /no corpus could/);
 	nothing();
+});
+
+test('an index and pages of different ages are not mixed', async () => {
+	const at = await corpus('me/a');
+	await run(['me/a']);
+	await deploy();
+	const old = await readFile(join(live, 'index.json'));
+	await corpus('me/a', { 'README.md': 'changed' });
+	await run(['me/a']);
+	await deploy();
+	// The CDN still has the index from before, and the corpus cannot be built.
+	answers['/site/index.json'] = { body: old };
+	await rm(at, { recursive: true });
+	await assert.rejects(run(['me/a']), /ten minutes old/);
+	assert.ok(!existsSync(join(out, 'index.json')));
 });
 
 test('a live inventory cannot write outside its corpus', async () => {
@@ -91,10 +112,11 @@ test('a live inventory cannot write outside its corpus', async () => {
 	await run(['me/a']);
 	await deploy();
 	await rm(join(repositories, 'me/a'), { recursive: true });
-	await writeFile(
-		join(live, 'me/a/files.json'),
-		JSON.stringify({ '../../../escaped': 'x' }),
-	);
+	const inventory = JSON.stringify({ '../../../escaped': 'x' });
+	await writeFile(join(live, 'me/a/files.json'), inventory);
+	const listed = await index(live);
+	listed.corpora[0].files_sha256 = sha256(inventory);
+	await writeFile(join(live, 'index.json'), JSON.stringify(listed));
 	await assert.rejects(run(['me/a']), /not a path inside/);
 	assert.ok(!existsSync(join(root, 'escaped')));
 });

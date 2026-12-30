@@ -37,6 +37,7 @@
 				"committed_at",
 				"yidam",
 				"genesis_hash",
+				"files_sha256",
 				"release"
 			],
 			"properties": {
@@ -71,6 +72,10 @@
 				"genesis_hash": {
 					"description": "Its first commit. The only field that identifies a corpus when its name changes.",
 					"$ref": "#/$defs/commit"
+				},
+				"files_sha256": {
+					"description": "The hash of <address>/files.json, which has the hash of each page. Null when its pages are not here.",
+					"anyOf": [{ "$ref": "#/$defs/sha256" }, { "type": "null" }]
 				},
 				"release": {
 					"description": "Its latest release, if that can be installed. sha256 is information: the consumer's tonpa.lock decides.",

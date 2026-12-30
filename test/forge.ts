@@ -128,6 +128,7 @@ export const run = (
 		out,
 		git: repositories,
 		web: origin,
+		fresh: !existsSync(join(live, 'index.json')),
 		...options,
 	});
 export const index = async (at = out): Promise<Index> =>
