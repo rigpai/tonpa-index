@@ -1,5 +1,5 @@
-// The look of the three pages this site writes itself. vendor/rigpai is an unmodified copy of part of a release of
-// rigpai/design: its values, fonts and logo. src/site.css uses those values.
+// Use the parent tokens and fonts with tonpa's own artwork from rigpai/design.
+import { readFileSync } from 'node:fs';
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,6 +7,10 @@ import { sha256 } from './corpus.ts';
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 const vendor = here('../vendor/rigpai/design');
+const tonpa = here('../vendor/tonpa');
+export const artworkVersion = encodeURIComponent(
+	readFileSync(join(tonpa, 'VERSION'), 'utf8').trim(),
+);
 
 /** The site's own files. An owner's name cannot start with `_`, so no corpus can be served here. */
 export const ASSETS = '_assets';
@@ -26,7 +30,7 @@ export const stylesheet = async () =>
 export async function writeDesign(out: string): Promise<string> {
 	const to = join(out, ASSETS);
 	await mkdir(to, { recursive: true });
-	await cp(join(vendor, 'assets'), to, { recursive: true });
+	await cp(join(tonpa, 'design/assets'), to, { recursive: true });
 	// Beside the stylesheet, where fonts.css looks for them. Their licenses go with them.
 	await cp(join(vendor, 'tokens/fonts'), join(to, 'fonts'), {
 		recursive: true,

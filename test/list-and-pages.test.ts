@@ -140,6 +140,21 @@ test("every file that a page loads is one of the site's own, and is there", asyn
 	const out = await mkdtemp(join(tmpdir(), 'tonpa-design-'));
 	try {
 		const style = await writeDesign(out);
+		for (const file of [
+			'logo.svg',
+			'logo-dark.svg',
+			'favicon.svg',
+			'app-icon-180.png',
+			'social.png',
+		]) {
+			assert.deepEqual(
+				await readFile(join(out, ASSETS, file)),
+				await readFile(
+					new URL(`../vendor/tonpa/design/assets/${file}`, import.meta.url),
+				),
+				file,
+			);
+		}
 		const load = async (address: string, from: string) => {
 			const url = new URL(address, from);
 			assert.equal(url.origin, options.site, address);
@@ -150,6 +165,7 @@ test("every file that a page loads is one of the site's own, and is there", asyn
 			...pages,
 			'': home([entry], { ...options, style }),
 		})) {
+			assert.match(text, /alt="tonpa" width="85" height="24"/);
 			assert.doesNotMatch(text, /<script|<style|style=/);
 			const loads = [
 				...text.matchAll(/(?:src|srcset)="([^"]+)"|<link [^>]*href="([^"]+)"/g),
@@ -170,23 +186,25 @@ test("every file that a page loads is one of the site's own, and is there", asyn
 	}
 });
 
-test('the copy of rigpai/design is as it was released', async () => {
-	const root = new URL('../vendor/rigpai/', import.meta.url);
-	const sums = (await read('vendor/rigpai/SHA256SUMS')).trim().split('\n');
-	const stated = Object.fromEntries(
-		sums.map((line) => line.split('  ').toReversed()),
-	);
-	const found: Record<string, string> = {};
-	for (const file of await readdir(root, {
-		recursive: true,
-		withFileTypes: true,
-	})) {
-		if (!file.isFile() || file.name === 'SHA256SUMS') continue;
-		const path = join(file.parentPath, file.name);
-		found[relative(fileURLToPath(root), path)] = sha256(await readFile(path));
-	}
-	assert.deepEqual(found, stated);
-});
+for (const bundle of ['rigpai', 'tonpa']) {
+	test(`the ${bundle} files are as released by rigpai/design`, async () => {
+		const root = new URL(`../vendor/${bundle}/`, import.meta.url);
+		const sums = (await read(`vendor/${bundle}/SHA256SUMS`)).trim().split('\n');
+		const stated = Object.fromEntries(
+			sums.map((line) => line.split('  ').toReversed()),
+		);
+		const found: Record<string, string> = {};
+		for (const file of await readdir(root, {
+			recursive: true,
+			withFileTypes: true,
+		})) {
+			if (!file.isFile() || file.name === 'SHA256SUMS') continue;
+			const path = join(file.parentPath, file.name);
+			found[relative(fileURLToPath(root), path)] = sha256(await readFile(path));
+		}
+		assert.deepEqual(found, stated);
+	});
+}
 
 test('text has a contrast of at least 4.5 to 1, in light and dark', async () => {
 	const css = await stylesheet();
