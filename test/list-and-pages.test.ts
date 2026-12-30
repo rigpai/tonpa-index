@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { access, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { test } from 'vitest';
-import { refusal, said } from '../src/corpus.ts';
+import { refusal, said, sha256 } from '../src/corpus.ts';
+import { ASSETS, stylesheet, writeDesign } from '../src/design.ts';
 import { parseList, readList } from '../src/list.ts';
 import { about, home, missing } from '../src/page.ts';
 
@@ -36,6 +40,8 @@ test('a bad file in the list is refused', () => {
 	])
 		assert.throws(list(path, good), /has to be corpora/, path);
 	assert.throws(list('about/a.json', good), /cannot be an owner/);
+	// The site's own files are there.
+	assert.throws(list(`${ASSETS}/a.json`, good), /has to be corpora/);
 	assert.throws(list('o/a.json', { ...good, license: undefined }), /license/);
 	assert.throws(list('o/a.json', { ...good, license: '' }), /license/);
 	assert.throws(list('o/a.json', { ...good, extra: 1 }), /additional/);
@@ -83,59 +89,146 @@ test('text from a corpus cannot command the runner', () => {
 
 // ── the pages ───────────────────────────────────────────────────────────────
 
-const css = await readFile(new URL('../src/site.css', import.meta.url), 'utf8');
+const read = (path: string) =>
+	readFile(new URL(`../${path}`, import.meta.url), 'utf8');
+const options = { site: 'https://t.example', style: `${ASSETS}/site.css?v=1` };
+const entry = {
+	id: 'o/a',
+	repository: 'https://github.com/o/a',
+	title: '<b>',
+	description: 'x & y',
+	license: 'MIT',
+	hosted: true,
+	address: 'https://t.example/o/a',
+	yidam: '1',
+	genesis_hash: 'abc',
+	files_sha256: null,
+	notes: 1234,
+	commit: 'abcdef0123456789',
+	committed_at: '2026-12-29T23:00:00-05:00',
+	release: null,
+};
+const release = { tag: 'v1', bundle: '', sha256: '' };
+const pages = {
+	'': home([entry], options),
+	'about/': about(options),
+	'o/a/node/x/gone/': missing(options),
+};
 
-test('the pages escape text, load nothing, and offer an install only for a release', () => {
-	const entry = {
-		id: 'o/a',
-		repository: 'https://github.com/o/a',
-		title: '<b>',
-		description: 'x & y',
-		license: 'MIT',
-		hosted: true,
-		address: 'https://t.example/o/a',
-		yidam: '1',
-		genesis_hash: 'abc',
-		files_sha256: null,
-		notes: 1234,
-		commit: 'abcdef0123456789',
-		committed_at: '2026-12-29T23:00:00-05:00',
-		release: null,
-	};
-	const without = home([entry], { css });
+test('the pages escape text, and offer an install only for a release', () => {
+	const without = pages[''];
 	assert.match(without, /&lt;b&gt;/);
 	assert.match(without, /x &amp; y/);
 	assert.match(without, /1,234/);
 	assert.match(without, /December 30, 2026/);
-	assert.doesNotMatch(without, /tonpa add/);
-	const release = { tag: 'v1', bundle: '', sha256: '' };
-	assert.match(home([{ ...entry, release }], { css }), /tonpa add o\/a</);
-	for (const page of [
-		without,
-		about({ css }),
-		missing('https://t.example', { css }),
-	])
-		assert.doesNotMatch(page, /<script|<img|src=|@import|url\(|stylesheet/);
+	assert.match(without, /<p class="address">t\.example\/o\/a</);
+	assert.doesNotMatch(without, /tonpa add|Release/);
+	assert.match(home([{ ...entry, release }], options), /tonpa add o\/a</);
+	const elsewhere = home([{ ...entry, hosted: false, address: null }], options);
+	assert.match(elsewhere, /<h2><a href="https:\/\/github\.com\/o\/a">/);
+	assert.match(elsewhere, /<p class="address">github\.com\/o\/a</);
 });
 
-test('text has a contrast of at least 4.5 to 1, in light and dark', () => {
-	const colors = Object.fromEntries(
-		[...css.matchAll(/--(\w+): light-dark\((#\w{6}), (#\w{6})\)/g)].map(
-			([, name, ...pair]) => [name, pair],
-		),
+test("every file that a page loads is one of the site's own, and is there", async () => {
+	const out = await mkdtemp(join(tmpdir(), 'tonpa-design-'));
+	try {
+		const style = await writeDesign(out);
+		const load = async (address: string, from: string) => {
+			const url = new URL(address, from);
+			assert.equal(url.origin, options.site, address);
+			await access(join(out, url.pathname));
+			return url.href;
+		};
+		for (const [path, text] of Object.entries({
+			...pages,
+			'': home([entry], { ...options, style }),
+		})) {
+			assert.doesNotMatch(text, /<script|<style|style=/);
+			const loads = [
+				...text.matchAll(/(?:src|srcset)="([^"]+)"|<link [^>]*href="([^"]+)"/g),
+				...text.matchAll(/og:image" content="([^"]+)"/g),
+			].map(([, a, b]) => a ?? b);
+			assert.equal(loads.length, 6, path);
+			for (const address of loads)
+				await load(address, `${options.site}/${path}`);
+		}
+		const css = await readFile(join(out, ASSETS, 'site.css'), 'utf8');
+		assert.doesNotMatch(css, /@import/);
+		const fonts = [...css.matchAll(/url\('?([^')]+)'?\)/g)];
+		assert.ok(fonts.length);
+		for (const [, address] of fonts)
+			await load(address, `${options.site}/${style}`);
+	} finally {
+		await rm(out, { recursive: true, force: true });
+	}
+});
+
+test('the copy of rigpai/design is as it was released', async () => {
+	const root = new URL('../vendor/rigpai/', import.meta.url);
+	const sums = (await read('vendor/rigpai/SHA256SUMS')).trim().split('\n');
+	const stated = Object.fromEntries(
+		sums.map((line) => line.split('  ').toReversed()),
 	);
-	const luminance = (hex: string) =>
-		[1, 3, 5]
-			.map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255)
+	const found: Record<string, string> = {};
+	for (const file of await readdir(root, {
+		recursive: true,
+		withFileTypes: true,
+	})) {
+		if (!file.isFile() || file.name === 'SHA256SUMS') continue;
+		const path = join(file.parentPath, file.name);
+		found[relative(fileURLToPath(root), path)] = sha256(await readFile(path));
+	}
+	assert.deepEqual(found, stated);
+});
+
+test('text has a contrast of at least 4.5 to 1, in light and dark', async () => {
+	const css = await stylesheet();
+	const own = await read('src/site.css');
+	assert.doesNotMatch(own, /#[\da-f]{3,8}\b|rgb|hsl|oklch|light-dark/i);
+	const values = (text: string) =>
+		Object.fromEntries(
+			[...text.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(([, k, v]) => [k, v]),
+		);
+	// Several files have a dark block. `[data-theme]` forces a scheme, which this site never does.
+	const isDark =
+		/@media \(prefers-color-scheme: dark\) \{\s*:root:not\(\[data-theme\]\) \{([^}]*)\}\s*\}/g;
+	const light = values(
+		css.replace(isDark, '').replace(/\[data-theme="dark"\] \{[^}]*\}/g, ''),
+	);
+	const dark = {
+		...light,
+		...values([...css.matchAll(isDark)].map(([, block]) => block).join('\n')),
+	};
+	assert.notEqual(light['--surface-base'], dark['--surface-base']);
+	for (const name of own.matchAll(/var\((--[\w-]+)\)/g))
+		assert.ok(light[name[1]], `${name[1]} is not in the design`);
+
+	const luminance = (scheme: Record<string, string>, name: string): number => {
+		const value = scheme[name];
+		const other = value.match(/^var\((--[\w-]+)\)$/)?.[1];
+		if (other) return luminance(scheme, other);
+		assert.match(value, /^#[\da-f]{6}$/, name);
+		return [1, 3, 5]
+			.map((i) => Number.parseInt(value.slice(i, i + 2), 16) / 255)
 			.map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
 			.reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
-	for (const scheme of [0, 1])
-		for (const text of ['text', 'quiet', 'link'])
-			for (const behind of ['page', 'panel']) {
-				const [dark, light] = [colors[text], colors[behind]]
-					.map((pair) => luminance(pair[scheme]))
+	};
+	const pairs = {
+		'--surface-base': ['primary', 'secondary', 'link', 'link-hover'],
+		'--surface-raised': ['primary', 'secondary'],
+		'--surface-overlay': ['primary'],
+		'--surface-accent': ['primary'],
+	};
+	for (const scheme of [light, dark])
+		for (const [behind, texts] of Object.entries(pairs))
+			for (const text of texts) {
+				const [low, high] = [`--text-${text}`, behind]
+					.map((name) => luminance(scheme, name))
 					.toSorted((a, b) => a - b);
-				const ratio = (light + 0.05) / (dark + 0.05);
+				const ratio = (high + 0.05) / (low + 0.05);
 				assert.ok(ratio >= 4.5, `${text} on ${behind}: ${ratio.toFixed(2)}`);
 			}
+	// A background that is not in the list above has not been measured.
+	for (const [, name] of own.matchAll(/background: var\((--[\w-]+)\)/g))
+		assert.ok(name in pairs, `${name} is not measured`);
 });

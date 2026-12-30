@@ -14,7 +14,7 @@
    and deploy nothing.
 7. Host pages only for owners in `hosted_owners`. List others with a link to their own site.
 8. Do not restyle what `yidam export` writes. The site's own pages load nothing from elsewhere, and their text has a
-   contrast of at least 4.5:1 in light and dark.
+   contrast of at least 4.5:1 in light and dark. Never edit `vendor/rigpai/`, which is a copy of a release.
 9. Every refusal has a test that sees it refuse.
 10. Never use the bucket `use0-tonpa-goedelsoup-io`. It is a private store, despite its name.
 11. Never create or fork `rigpai/yidam`, `rigpai/homebrew-tap`, `goedelsoup/yidam` or `goedelsoup/homebrew-tap`.
