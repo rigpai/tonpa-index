@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import {
 	answers,
 	corpus,
@@ -12,7 +12,7 @@ import {
 	out,
 	root,
 	run,
-} from './forge.mjs';
+} from './forge.ts';
 
 // ── what is refused ─────────────────────────────────────────────────────────
 
@@ -48,9 +48,18 @@ test('each corpus that may not be published is refused, and the others are built
 	});
 
 	const problems = await run([
-		...['me/closed', 'me/silent', 'me/unlicensed', 'me/elsewhere'],
-		...['me/unset', 'me/broken', 'me/secret', 'me/linked', 'me/moved'],
-		...['me/private', 'you/claims', 'me/good'],
+		'me/closed',
+		'me/silent',
+		'me/unlicensed',
+		'me/elsewhere',
+		'me/unset',
+		'me/broken',
+		'me/secret',
+		'me/linked',
+		'me/moved',
+		'me/private',
+		'you/claims',
+		'me/good',
 	]);
 	const expected = [
 		[/^me\/closed: it has no \.yidam\/publishable/],
@@ -83,7 +92,7 @@ test('git is given no token and no saved login', async () => {
 	await corpus('me/a');
 	Object.assign(process.env, { YIDAM: spy, GITHUB_TOKEN: 'a-token' });
 	try {
-		await assert.rejects(run(['me/a'], { fresh: true }), (error) => {
+		await assert.rejects(run(['me/a'], { fresh: true }), (error: Error) => {
 			assert.match(error.message, /GIT_CONFIG_GLOBAL=\/dev\/null/);
 			assert.doesNotMatch(error.message, /a-token/);
 			return true;

@@ -1,19 +1,31 @@
 // The three pages this site writes itself. Each holds its own styles, so it needs no other file and works at any address.
+import type { Corpus } from './types.ts';
+
 const REPOSITORY = 'https://github.com/rigpai/tonpa-index';
 
-const html = (text) =>
-	String(text).replace(
-		/[&<>"]/g,
-		(c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c],
-	);
-const inWords = (iso) =>
+const ENTITIES: Record<string, string> = {
+	'&': '&amp;',
+	'<': '&lt;',
+	'>': '&gt;',
+	'"': '&quot;',
+};
+const html = (text: string) => text.replace(/[&<>"]/g, (c) => ENTITIES[c] ?? c);
+const inWords = (iso: string) =>
 	new Intl.DateTimeFormat('en-US', {
 		dateStyle: 'long',
 		timeZone: 'UTC',
 	}).format(new Date(iso));
 
+interface Options {
+	css: string;
+	rehearsal?: boolean;
+}
+
 /** `up` leads from the page to the home page. */
-const page = ({ title, up, body }, { css, rehearsal }) => `<!doctype html>
+const page = (
+	{ title, up, body }: { title: string; up: string; body: string },
+	{ css, rehearsal }: Options,
+) => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -44,9 +56,10 @@ ${body}
 </html>
 `;
 
-const row = (term, value) => `<dt>${term}</dt><dd>${value}</dd>`;
+const row = (term: string, value: string) =>
+	`<dt>${term}</dt><dd>${value}</dd>`;
 
-const entry = (corpus) => {
+const entry = (corpus: Corpus) => {
 	const { id, repository, title, license, license_note, commit } = corpus;
 	const read = corpus.hosted ? `./${id}/` : (corpus.address ?? repository);
 	const rows = [
@@ -82,7 +95,7 @@ ${rows.join('\n')}
 };
 
 /** `corpora` are the entries of index.json. */
-export const home = (corpora, options) =>
+export const home = (corpora: Corpus[], options: Options) =>
 	page(
 		{
 			title: 'Corpora',
@@ -93,7 +106,7 @@ ${corpora.map(entry).join('\n')}`,
 		options,
 	);
 
-export const about = (options) =>
+export const about = (options: Options) =>
 	page(
 		{
 			title: 'About this index',
@@ -119,7 +132,7 @@ export const about = (options) =>
 	);
 
 /** Served at every address that holds nothing, so its links are absolute. */
-export const missing = (site, options) =>
+export const missing = (site: string, options: Options) =>
 	page(
 		{
 			title: 'Nothing here',

@@ -31,7 +31,7 @@ jobs:
       - run: npm ci --ignore-scripts --omit=dev
       # One corpus failing must not hold back the others. The last job turns the run red.
       - id: build
-        run: node src/build.mjs
+        run: node src/build.ts
         continue-on-error: true
       # Written last, so without it the build stopped and the live site must stay as it is.
       - run: test -f out/index.json

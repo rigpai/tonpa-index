@@ -13,11 +13,11 @@ description = "Install what the code uses."
 run = "npm ci --ignore-scripts --silent"
 
 [tasks.check]
-description = "Lint and test."
+description = "Typecheck, lint and test."
 depends = ["setup"]
-run = "npm run -s lint && npm test"
+run = "npm run -s typecheck && npm run -s lint && npm test"
 
 [tasks.build]
 description = "Build the whole site into out/, without asking the live site what it holds."
 depends = ["setup"]
-run = "node src/build.mjs --fresh"
+run = "node src/build.ts --fresh"

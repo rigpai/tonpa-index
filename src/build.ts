@@ -1,6 +1,6 @@
 // Builds the site into out/. It reads public addresses only, and deploys nothing.
 //
-//   node src/build.mjs [--fresh]
+//   node src/build.ts [--fresh]
 //
 // `--fresh` builds every corpus without asking the live site what it holds. $YIDAM names the binary, or `yidam` on PATH.
 //
@@ -11,24 +11,38 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import {
-	Refusal,
-	head,
-	latestRelease,
-	make,
-	said,
-	version,
-} from './corpus.mjs';
-import { readList, validIndex } from './list.mjs';
-import { keep, liveIndex } from './live.mjs';
-import { about, home, missing } from './page.mjs';
+import { Refusal, head, latestRelease, make, said, version } from './corpus.ts';
+import { readList, validIndex } from './list.ts';
+import { keep, liveIndex } from './live.ts';
+import { about, home, missing } from './page.ts';
+import type {
+	Config,
+	Corpus,
+	Entry,
+	Expected,
+	Facts,
+	Index,
+	Source,
+} from './types.ts';
 
-const here = (path) => fileURLToPath(new URL(path, import.meta.url));
-const json = (value) => `${JSON.stringify(value, null, '\t')}\n`;
-const FACTS = [
-	...['hosted', 'address', 'notes', 'commit', 'committed_at', 'yidam'],
-	'genesis_hash',
-];
+const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+const json = (value: Index) => `${JSON.stringify(value, null, '\t')}\n`;
+const factsOf = (corpus: Corpus): Facts => ({
+	hosted: corpus.hosted,
+	address: corpus.address,
+	notes: corpus.notes,
+	commit: corpus.commit,
+	committed_at: corpus.committed_at,
+	yidam: corpus.yidam,
+	genesis_hash: corpus.genesis_hash,
+});
+
+export interface Options extends Partial<Source> {
+	entries: Entry[];
+	config: Config;
+	out: string;
+	fresh?: boolean;
+}
 
 /**
  * Builds `entries` into `out`, and returns what went wrong, as text. Throws when no site should be deployed.
@@ -42,12 +56,12 @@ export async function build({
 	fresh = false,
 	git = 'https://github.com',
 	web = 'https://github.com',
-}) {
+}: Options): Promise<string[]> {
 	await rm(out, { recursive: true, force: true });
 	await mkdir(out, { recursive: true });
 	const { rehearsal } = config;
 	const site = rehearsal ?? config.address;
-	const from = { git, web, rehearsal };
+	const from = { git, web, rehearsal: Boolean(rehearsal) };
 	const live = fresh ? null : await liveIndex(site);
 	if (live && live.format_version !== 1)
 		throw new Error(`the live index.json has format ${live.format_version}`);
@@ -59,16 +73,16 @@ export async function build({
 	const before = live && !live.rehearsal === !rehearsal ? live.corpora : [];
 
 	const work = await mkdtemp(join(tmpdir(), 'tonpa-index-'));
-	const problems = [];
-	const corpora = [];
+	const problems: string[] = [];
+	const corpora: Corpus[] = [];
 	try {
 		for (const entry of entries) {
 			const { id, repository, ...stated } = entry;
-			const report = (error) => problems.push(`${id}: ${said(error)}`);
+			const report = (error: unknown) => problems.push(`${id}: ${said(error)}`);
 			const old = before.find((corpus) => corpus.id === id);
 			// By its path here and not its repository, so that a corpus stays hosted if it moves to another owner.
-			const hosted = config.hosted_owners.includes(id.split('/')[0]);
-			const expected = {
+			const hosted = config.hosted_owners.includes(id.split('/')[0] ?? '');
+			const expected: Expected = {
 				address: hosted ? `${config.address}/${id}` : undefined,
 				site: config.address,
 				genesis: old?.genesis_hash,
@@ -76,24 +90,24 @@ export async function build({
 			const pages = join(out, id);
 			const clone = join(work, id);
 			const clear = () => rm(pages, { recursive: true, force: true });
-			const copyLive = async () => {
+			const copyLive = async (corpus: Corpus) => {
 				await clear();
-				if (old.hosted) await keep(site, id, pages);
-				return Object.fromEntries(FACTS.map((key) => [key, old[key]]));
+				if (corpus.hosted) await keep(site, id, pages);
+				return factsOf(corpus);
 			};
 
-			let facts;
+			let facts: Facts | undefined;
 			let outcome = 'built';
 			try {
 				const commit = await head(repository, from);
-				const current =
+				if (
 					old?.commit === commit &&
 					old.yidam === (await version()) &&
 					old.hosted === hosted &&
-					(!hosted || old.address === expected.address);
-				if (current) {
+					(!hosted || old.address === expected.address)
+				) {
 					// If the live copy is damaged, it is built again.
-					facts = await copyLive().catch(clear);
+					facts = (await copyLive(old).catch(clear)) ?? undefined;
 					if (facts) outcome = 'unchanged';
 				}
 				if (!facts) {
@@ -105,7 +119,7 @@ export async function build({
 				await clear();
 				outcome = old ? 'kept as it was' : 'left out';
 				// If this fails too, the whole build stops, so that the pages stay up.
-				if (old) facts = await copyLive();
+				if (old) facts = await copyLive(old);
 			} finally {
 				await rm(clone, { recursive: true, force: true });
 			}
@@ -144,11 +158,11 @@ export async function build({
 		corpora,
 	});
 	const css = await readFile(here('./site.css'), 'utf8');
-	const about_ = join(out, 'about');
-	await mkdir(about_, { recursive: true });
+	const aboutFolder = join(out, 'about');
+	await mkdir(aboutFolder, { recursive: true });
 	const page = { css, rehearsal: Boolean(rehearsal) };
 	await writeFile(join(out, 'index.html'), home(corpora, page));
-	await writeFile(join(about_, 'index.html'), about(page));
+	await writeFile(join(aboutFolder, 'index.html'), about(page));
 	await writeFile(join(out, '404.html'), missing(site, page));
 	await writeFile(
 		join(out, 'index.schema.json'),
@@ -165,7 +179,7 @@ async function main() {
 	await rm(here('../out'), { recursive: true, force: true });
 	const pinned = (await readFile(here('../mise.toml'), 'utf8')).match(
 		/yidam" = \{ version = "([^"]+)"/,
-	)[1];
+	)?.[1];
 	if ((await version()) !== pinned)
 		throw new Error(
 			`mise.toml pins yidam ${pinned}, not ${await version()}. Run this through mise`,
@@ -174,7 +188,7 @@ async function main() {
 		entries: await readList(),
 		config: JSON.parse(await readFile(here('../config.json'), 'utf8')),
 		out: here('../out'),
-		fresh: values.fresh,
+		fresh: values.fresh ?? false,
 	});
 	for (const problem of problems) console.error(problem);
 	if (problems.length) process.exitCode = 1;

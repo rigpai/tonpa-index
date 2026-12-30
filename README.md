@@ -95,9 +95,12 @@ workflow under Actions and choose **Enable workflow**.
 
 ```sh
 mise trust && mise install
-mise run check   # lint and test
+mise run check   # typecheck, lint and test
 mise run build   # the whole site, into out/
 ```
+
+The code is TypeScript, which Node runs as it is, so there is no build step for it. Oxlint lints it, Biome formats it and
+Vitest runs the tests. `npm run format` formats it.
 
 To move to a newer yidam, change its version in `mise.toml`, then run
 `mise lock --platform linux-x64,linux-arm64,macos-arm64`, which records the hashes.

@@ -2,22 +2,21 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { test } from 'node:test';
-import { latestRelease, sha256 } from '../src/corpus.mjs';
+import { test } from 'vitest';
+import { latestRelease, sha256 } from '../src/corpus.ts';
 import {
 	answers,
 	clearAnswers,
 	corpus,
 	deploy,
 	index,
-	listed,
 	note,
 	origin,
 	out,
 	release,
 	root,
 	run,
-} from './forge.mjs';
+} from './forge.ts';
 
 // ── releases ────────────────────────────────────────────────────────────────
 
@@ -27,7 +26,7 @@ test('a release is listed only when its bundle can be trusted', async () => {
 	const good = await readFile(join(out, 'me/a/bundle.yiz'));
 	const releaseOf = async () => {
 		const problems = await run(['me/a'], { fresh: true });
-		return [(await index()).corpora[0].release, problems.join()];
+		return [(await index()).corpora[0].release, problems.join()] as const;
 	};
 
 	release('me/a', good, undefined, 'v1.0/x');
@@ -73,7 +72,7 @@ test('a release is listed only when its bundle can be trusted', async () => {
 	// One that cannot be read today is still there.
 	answers['/me/a/releases/download/v1/bundle.yiz'] = { status: 503 };
 	assert.match((await run(['me/a']))[0], /503/);
-	assert.equal((await index()).corpora[0].release.tag, 'v1.0/x');
+	assert.equal((await index()).corpora[0].release?.tag, 'v1.0/x');
 });
 
 test('a release built from uncommitted edits is left out', async () => {

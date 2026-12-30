@@ -2,28 +2,33 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import Ajv from 'ajv/dist/2020.js';
+import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
+import type { Entry, Index } from './types.ts';
 
-const here = (path) => fileURLToPath(new URL(path, import.meta.url));
-const ajv = new Ajv({ allErrors: true });
-const load = async (name) =>
-	ajv.compile(JSON.parse(await readFile(here(`../schema/${name}`), 'utf8')));
-const corpusSchema = await load('corpus.schema.json');
-const indexSchema = await load('index.schema.json');
+const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+const ajv = new Ajv2020({ allErrors: true });
+const load = async <T>(name: string) =>
+	ajv.compile<T>(JSON.parse(await readFile(here(`../schema/${name}`), 'utf8')));
+const corpusSchema = await load<Omit<Entry, 'id'>>('corpus.schema.json');
+const indexSchema = await load<Index>('index.schema.json');
 
-const assertValid = (validate, value, what) => {
+const assertValid = <T>(
+	validate: ValidateFunction<T>,
+	value: unknown,
+	what: string,
+): T => {
 	if (!validate(value))
 		throw new Error(
 			`${what} is not valid: ${ajv.errorsText(validate.errors, { dataVar: '' })}`,
 		);
 	return value;
 };
-export const validIndex = (index) =>
+export const validIndex = (index: unknown) =>
 	assertValid(indexSchema, index, 'index.json');
 
 /** `files` maps a path under corpora/ to its text. */
-export function parseList(files) {
-	const repositories = new Map();
+export function parseList(files: Record<string, string>): Entry[] {
+	const repositories = new Map<string, string>();
 	return Object.entries(files).map(([path, text]) => {
 		const id = path.match(
 			/^([a-z0-9][a-z0-9-]*\/[a-z0-9_-][a-z0-9._-]*)\.json$/,
@@ -35,13 +40,13 @@ export function parseList(files) {
 		// The site has a page of its own there.
 		if (id.startsWith('about/'))
 			throw new Error(`corpora/${path}: "about" cannot be an owner here`);
-		let entry;
+		let parsed: unknown;
 		try {
-			entry = JSON.parse(text);
+			parsed = JSON.parse(text);
 		} catch (error) {
-			throw new Error(`corpora/${path} is not JSON: ${error.message}`);
+			throw new Error(`corpora/${path} is not JSON`, { cause: error });
 		}
-		assertValid(corpusSchema, entry, `corpora/${path}`);
+		const entry = assertValid(corpusSchema, parsed, `corpora/${path}`);
 		const repository = entry.repository.toLowerCase();
 		if (repositories.has(repository))
 			throw new Error(
@@ -57,8 +62,8 @@ export async function readList(root = here('../corpora')) {
 	const paths = found
 		.filter((f) => !f.isDirectory())
 		.map((f) => join(f.parentPath, f.name).slice(root.length + 1))
-		.sort();
-	const files = {};
+		.toSorted();
+	const files: Record<string, string> = {};
 	for (const path of paths)
 		files[path.split(sep).join('/')] = await readFile(join(root, path), 'utf8');
 	return parseList(files);

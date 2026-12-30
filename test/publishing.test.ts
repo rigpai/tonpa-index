@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { cp, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { test } from 'node:test';
-import { validIndex } from '../src/list.mjs';
+import { test } from 'vitest';
+import { validIndex } from '../src/list.ts';
 import {
 	corpus,
 	deploy,
@@ -14,7 +14,7 @@ import {
 	out,
 	repositories,
 	run,
-} from './forge.mjs';
+} from './forge.ts';
 
 // ── what is published ───────────────────────────────────────────────────────
 

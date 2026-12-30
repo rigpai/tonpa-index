@@ -2,11 +2,12 @@
 // copied from there.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { sha256 } from './corpus.mjs';
+import { sha256 } from './corpus.ts';
+import type { Index } from './types.ts';
 
 const PARALLEL = 8;
 
-async function get(base, path) {
+async function get(base: string, path: string) {
 	// The query makes the CDN fetch it anew. It would otherwise answer with a copy up to ten minutes old.
 	const url = `${base}/${path.split('/').map(encodeURIComponent).join('/')}?at=${Date.now()}`;
 	const response = await fetch(url, { signal: AbortSignal.timeout(60_000) });
@@ -16,16 +17,16 @@ async function get(base, path) {
 }
 
 /** The live index.json, or null when there is no site yet. Any other answer throws, because guessing would lose pages. */
-export async function liveIndex(base) {
+export async function liveIndex(base: string): Promise<Index | null> {
 	const bytes = await get(base, 'index.json');
-	return bytes && JSON.parse(bytes);
+	return bytes && JSON.parse(bytes.toString());
 }
 
 /** Copies the live pages of the corpus `id` into `out`, and checks each one. */
-export async function keep(base, id, out) {
+export async function keep(base: string, id: string, out: string) {
 	const inventory = await get(base, `${id}/files.json`);
 	if (!inventory) throw new Error(`${base}/${id}/files.json is missing`);
-	const queue = Object.entries(JSON.parse(inventory));
+	const queue = Object.entries<string>(JSON.parse(inventory.toString()));
 	const worker = async () => {
 		for (let next = queue.shift(); next; next = queue.shift()) {
 			const [path, hash] = next;
@@ -43,6 +44,7 @@ export async function keep(base, id, out) {
 	const done = await Promise.allSettled(
 		Array.from({ length: PARALLEL }, worker),
 	);
-	for (const { reason } of done) if (reason) throw reason;
+	for (const result of done)
+		if (result.status === 'rejected') throw result.reason;
 	await writeFile(join(out, 'files.json'), inventory);
 }

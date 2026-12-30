@@ -2,26 +2,32 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
+import { type OutgoingHttpHeaders, createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { after, before, beforeEach } from 'node:test';
-import { build } from '../src/build.mjs';
-import { sha256 } from '../src/corpus.mjs';
+
+import { afterAll, beforeAll, beforeEach } from 'vitest';
+import { type Options, build } from '../src/build.ts';
+import { sha256 } from '../src/corpus.ts';
+import type { Entry, Index } from '../src/types.ts';
 
 export const root = await mkdtemp(join(tmpdir(), 'tonpa-index-test-'));
 export const repositories = join(root, 'git');
 export const live = join(root, 'live');
 export const out = join(root, 'out');
-export let origin;
+export let origin: string;
 /** What the server answers at a path, in place of what it would. */
-export const answers = {};
+export const answers: Record<
+	string,
+	{ status?: number; headers?: OutgoingHttpHeaders; body?: string | Uint8Array }
+> = {};
 export const clearAnswers = () => {
 	for (const path of Object.keys(answers))
 		Reflect.deleteProperty(answers, path);
 };
 const server = createServer(async (request, response) => {
-	const path = decodeURIComponent(new URL(request.url, origin).pathname);
+	const path = decodeURIComponent(new URL(request.url ?? '', origin).pathname);
 	const answer = answers[path];
 	if (answer) {
 		response.writeHead(answer.status ?? 200, answer.headers);
@@ -35,11 +41,13 @@ const server = createServer(async (request, response) => {
 	response.writeHead(existsSync(join(repositories, path)) ? 200 : 404);
 	response.end();
 });
-before(async () => {
-	await new Promise((ready) => server.listen(0, '127.0.0.1', ready));
-	origin = `http://127.0.0.1:${server.address().port}`;
+beforeAll(async () => {
+	await new Promise<void>((ready) => {
+		server.listen(0, '127.0.0.1', ready);
+	});
+	origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
-after(async () => {
+afterAll(async () => {
 	server.close();
 	await rm(root, { recursive: true, force: true });
 });
@@ -49,20 +57,30 @@ beforeEach(async () => {
 		await rm(folder, { recursive: true, force: true });
 });
 
-export const git = (at, ...args) =>
+export const git = (at: string, ...args: string[]) =>
 	execFileSync(
 		'git',
 		[
-			...['-C', at, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid'],
-			...['-c', 'commit.gpgsign=false', ...args],
+			'-C',
+			at,
+			'-c',
+			'user.name=t',
+			'-c',
+			'user.email=t@example.invalid',
+			'-c',
+			'commit.gpgsign=false',
+			...args,
 		],
 		{ encoding: 'utf8' },
 	).trim();
-export const note = (other) =>
+export const note = (other: string) =>
 	`class: thing\nlabel: A thing\ndescription: One of two.\nlinks:\n  - target: ../thing/${other}.yml\n    relationship: beside\n`;
 
 /** Commits `files` to the repository `name`, on top of a corpus that is accepted. Null removes a file. */
-export async function corpus(name, files = {}) {
+export async function corpus(
+	name: string,
+	files: Record<string, string | null> = {},
+) {
 	const at = join(repositories, name);
 	const fresh = !existsSync(at);
 	if (fresh) {
@@ -93,14 +111,17 @@ export async function corpus(name, files = {}) {
 	git(at, 'commit', '--quiet', '--allow-empty', '-m', 'genesis: a test');
 	return at;
 }
-export const listed = (repository, id = repository) => ({
+export const listed = (repository: string, id = repository): Entry => ({
 	id,
 	repository,
 	title: repository,
 	description: 'A test.',
 	license: 'MIT',
 });
-export const run = (names, options = {}) =>
+export const run = (
+	names: (string | Entry)[],
+	options: Partial<Options> = {},
+) =>
 	build({
 		entries: names.map((n) => (typeof n === 'string' ? listed(n) : n)),
 		config: { address: `${origin}/site`, hosted_owners: ['me'] },
@@ -109,14 +130,19 @@ export const run = (names, options = {}) =>
 		web: origin,
 		...options,
 	});
-export const index = async (at = out) =>
+export const index = async (at = out): Promise<Index> =>
 	JSON.parse(await readFile(join(at, 'index.json'), 'utf8'));
 export const deploy = async () => {
 	await rm(live, { recursive: true, force: true });
 	await cp(out, live, { recursive: true });
 };
 /** Publishes a release of `name` whose bundle is `bytes`. */
-export function release(name, bytes, stated = sha256(bytes), tag = 'v1') {
+export function release(
+	name: string,
+	bytes: Uint8Array,
+	stated: string | null = sha256(bytes),
+	tag = 'v1',
+) {
 	const at = `/${name}/releases/download/${tag}/bundle.yiz`;
 	answers[`/${name}/releases/latest/download/bundle.yiz`] = {
 		status: 302,

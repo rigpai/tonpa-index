@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import {
 	answers,
 	clearAnswers,
@@ -17,7 +17,7 @@ import {
 	repositories,
 	root,
 	run,
-} from './forge.mjs';
+} from './forge.ts';
 
 test('a corpus that fails to build keeps its last good copy', async () => {
 	const at = await corpus('me/a');

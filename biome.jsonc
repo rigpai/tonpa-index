@@ -3,5 +3,8 @@
 	"files": {
 		"ignore": ["node_modules/**", "out/**", "package-lock.json"]
 	},
+	"json": { "parser": { "allowComments": true } },
+	// Oxlint does the linting.
+	"linter": { "enabled": false },
 	"javascript": { "formatter": { "quoteStyle": "single" } }
 }
