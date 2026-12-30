@@ -15,6 +15,7 @@ test('the committed list is valid, and lists these corpora', async () => {
 	assert.deepEqual(
 		(await readList()).map(({ id }) => id),
 		[
+			'goedelsoup/city-engine',
 			'goedelsoup/civic-infrastructure',
 			'goedelsoup/klik-klak',
 			'goedelsoup/traffic-design',
