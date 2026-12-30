@@ -1,9 +1,9 @@
 # tonpa-index
 
-A public index of yidam corpora, to be served at `tonpa.rigp.ai`. A **corpus** is a Git repository of linked notes, kept
+A public index of yidam corpora, at [tonpa.rigp.ai](https://tonpa.rigp.ai). A **corpus** is a Git repository of linked notes, kept
 with [yidam](https://github.com/goedelsoup/yidam).
 
-> **Not live yet.** [Moving from the old site](#moving-from-the-old-site) says what is left.
+> **Still moving.** [Moving from the old site](#moving-from-the-old-site) says what is left.
 
 **It is a list of addresses.** Each entry says where a corpus lives, what it is, and how to install it.
 
@@ -111,14 +111,14 @@ To move to a newer yidam, change its version in `mise.toml`, then run
 The index at `tonpa.goedelsoup.io` moves here in this order, because the old build refuses klik-klak as soon as its address
 changes. Each step changes something live, so ask the owner before each one.
 
-- [ ] **1. Deploy a rehearsal** at `https://rigpai.github.io/tonpa-index`. Set the Pages source to GitHub Actions and the
+- [x] **1. Deploy a rehearsal** at `https://rigpai.github.io/tonpa-index`. Set the Pages source to GitHub Actions and the
       repository variable `TONPA_DEPLOY` to `true`, then run Publish. While `config.json` has `rehearsal`, the build puts
       the new `public_base` into its own copy of klik-klak, and the pages say they are a test. Waits for: the first pull
       request here.
-- [ ] **2. Turn off the old daily workflow**, "Publish corpora" in `goedelsoup/goedelsoup.io`. Its pages stay up. Waits
+- [x] **2. Turn off the old daily workflow**, "Publish corpora" in `goedelsoup/goedelsoup.io`. Its pages stay up. Waits
       for: 1.
-- [ ] **3. Change `public_base` in klik-klak**, and the old address in its `.yidam/publishable`. Waits for: 2.
-- [ ] **4. Go live.** Set the custom domain in Pages first, then add the `tonpa.rigp.ai` record in
+- [x] **3. Change `public_base` in klik-klak**, and the old address in its `.yidam/publishable`. Waits for: 2.
+- [x] **4. Go live.** Set the custom domain in Pages first, then add the `tonpa.rigp.ai` record in
       `rigpai/infrastructure` at once. When `https://tonpa.rigp.ai` answers, remove `rehearsal` from `config.json`, which
       runs Publish. Waits for: 3, and 2 January 2027, until when some resolvers may use the old zone of `rigp.ai`.
 - [ ] **5. Check** the home page, the klik-klak page, a note's address with and without the final slash, a missing page and
@@ -133,7 +133,6 @@ changes. Each step changes something live, so ask the owner before each one.
 
 - **The design.** The site uses a small plain stylesheet, [`src/site.css`](src/site.css). When `rigpai/design` has a
   release, replace it with a pinned copy of the `rigpai` bundle.
-- **The ruleset** that requires the `Test` and `Build` checks, in `rigpai/infrastructure`.
 
 ## License
 
