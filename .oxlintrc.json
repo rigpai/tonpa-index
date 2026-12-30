@@ -1,0 +1,16 @@
+{
+	"$schema": "./node_modules/oxlint/configuration_schema.json",
+	"plugins": ["typescript", "unicorn", "oxc", "import", "node", "vitest"],
+	"categories": { "correctness": "error", "suspicious": "error" },
+	"rules": {
+		// One corpus is built after another, so that one log is readable and one failure is contained.
+		"no-await-in-loop": "off"
+	},
+	"overrides": [
+		{
+			"files": ["test/**"],
+			"rules": { "unicorn/consistent-function-scoping": "off" }
+		}
+	],
+	"ignorePatterns": ["out/**"]
+}

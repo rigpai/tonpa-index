@@ -1,0 +1,94 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "index.json",
+	"description": "The published list. format_version changes only when a field is removed, renamed or given another meaning, so ignore fields you do not know.",
+	"type": "object",
+	"additionalProperties": false,
+	"required": ["format_version", "license", "corpora"],
+	"properties": {
+		"format_version": { "const": 1 },
+		"license": {
+			"description": "The license of this file. Each corpus has its own.",
+			"const": "CC0-1.0"
+		},
+		"rehearsal": {
+			"description": "Present on a test copy of the site. Do not use its addresses.",
+			"const": true
+		},
+		"corpora": { "type": "array", "items": { "$ref": "#/$defs/corpus" } }
+	},
+	"$defs": {
+		"sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+		"commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+		"url": { "type": "string", "pattern": "^https?://[^\\s\"<>]+$" },
+		"corpus": {
+			"type": "object",
+			"additionalProperties": false,
+			"required": [
+				"id",
+				"repository",
+				"title",
+				"description",
+				"license",
+				"hosted",
+				"address",
+				"notes",
+				"commit",
+				"committed_at",
+				"yidam",
+				"genesis_hash",
+				"release"
+			],
+			"properties": {
+				"id": {
+					"description": "Its path in this index. It stays the same when the repository is renamed.",
+					"type": "string",
+					"pattern": "^[a-z0-9][a-z0-9-]*/[a-z0-9_-][a-z0-9._-]*$"
+				},
+				"repository": { "$ref": "#/$defs/url" },
+				"title": { "type": "string" },
+				"description": { "type": "string" },
+				"license": { "type": "string" },
+				"license_note": { "type": "string" },
+				"hosted": {
+					"description": "Whether this index serves its pages.",
+					"type": "boolean"
+				},
+				"address": {
+					"description": "Where it can be read. A note is at <address>/node/<class>/<name>. Null for a corpus with no site.",
+					"anyOf": [{ "$ref": "#/$defs/url" }, { "type": "null" }]
+				},
+				"notes": { "type": "integer", "minimum": 0 },
+				"commit": { "$ref": "#/$defs/commit" },
+				"committed_at": {
+					"type": "string",
+					"pattern": "^\\d{4}-\\d\\d-\\d\\dT"
+				},
+				"yidam": {
+					"description": "The version of yidam that read it.",
+					"type": "string"
+				},
+				"genesis_hash": {
+					"description": "Its first commit. The only field that identifies a corpus when its name changes.",
+					"$ref": "#/$defs/commit"
+				},
+				"release": {
+					"description": "Its latest release, if that can be installed. sha256 is information: the consumer's tonpa.lock decides.",
+					"anyOf": [
+						{ "type": "null" },
+						{
+							"type": "object",
+							"additionalProperties": false,
+							"required": ["tag", "bundle", "sha256"],
+							"properties": {
+								"tag": { "type": "string" },
+								"bundle": { "$ref": "#/$defs/url" },
+								"sha256": { "$ref": "#/$defs/sha256" }
+							}
+						}
+					]
+				}
+			}
+		}
+	}
+}

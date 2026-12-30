@@ -1,0 +1,33 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "One corpus in the list",
+	"description": "The file corpora/<owner>/<repo>.json. Its path is the corpus's address here, and never changes.",
+	"type": "object",
+	"additionalProperties": false,
+	"required": ["repository", "title", "description", "license"],
+	"properties": {
+		"repository": {
+			"description": "Where the corpus lives on GitHub now, as owner/repo.",
+			"type": "string",
+			"pattern": "^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_-][A-Za-z0-9._-]*$"
+		},
+		"title": { "type": "string", "pattern": "^\\S(.*\\S)?$", "maxLength": 80 },
+		"description": {
+			"description": "One line.",
+			"type": "string",
+			"pattern": "^\\S(.*\\S)?$",
+			"maxLength": 200
+		},
+		"license": {
+			"description": "An SPDX identifier, or an expression of several.",
+			"type": "string",
+			"pattern": "^[A-Za-z0-9.+-]+( (AND|OR|WITH) [A-Za-z0-9.+-]+)*$"
+		},
+		"license_note": {
+			"description": "What the license does not cover, if that needs saying.",
+			"type": "string",
+			"pattern": "^\\S(.*\\S)?$",
+			"maxLength": 200
+		}
+	}
+}

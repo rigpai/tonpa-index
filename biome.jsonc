@@ -1,0 +1,10 @@
+{
+	"$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
+	"files": {
+		"ignore": ["node_modules/**", "out/**", "package-lock.json"]
+	},
+	"json": { "parser": { "allowComments": true } },
+	// Oxlint does the linting.
+	"linter": { "enabled": false },
+	"javascript": { "formatter": { "quoteStyle": "single" } }
+}

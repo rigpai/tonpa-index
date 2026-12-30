@@ -1,0 +1,7 @@
+{
+	"repository": "goedelsoup/klik-klak",
+	"title": "klik-klak",
+	"description": "The smallest set of authoring primitives that can express a classic point-and-click adventure game.",
+	"license": "MIT",
+	"license_note": "The games and manuals it studies keep licenses of their own."
+}

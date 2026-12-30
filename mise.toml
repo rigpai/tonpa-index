@@ -1,0 +1,23 @@
+# The tools, for this computer and for CI. mise.lock holds their hashes, so change a version with `mise lock`:
+#
+#   mise lock --platform linux-x64,linux-arm64,macos-arm64
+[settings]
+lockfile = true
+
+[tools]
+node = "24.24.0"
+"github:goedelsoup/yidam" = { version = "0.38.0", version_prefix = "cli/v" }
+
+[tasks.setup]
+description = "Install what the code uses."
+run = "npm ci --ignore-scripts --silent"
+
+[tasks.check]
+description = "Typecheck, lint and test."
+depends = ["setup"]
+run = "npm run -s typecheck && npm run -s lint && npm test"
+
+[tasks.build]
+description = "Build the whole site into out/, without asking the live site what it holds."
+depends = ["setup"]
+run = "node src/build.ts --fresh"
