@@ -101,10 +101,13 @@ mise run build   # the whole site, into out/
 The code is TypeScript, which Node runs as it is, so there is no build step for it. Oxlint lints it, Biome formats it and
 Vitest runs the tests. `npm run format` formats it.
 
-The site uses fonts and tokens from [`vendor/rigpai/`](vendor/rigpai) and Cuttings artwork from
-[`vendor/tonpa/`](vendor/tonpa). Each is a subset of a [design release](https://github.com/rigpai/design).
-Tests check both copies against their release checksums. [`src/site.css`](src/site.css) holds the layout and uses only the design's values. The pages load
-files from `/_assets/`, so look at them through a web server:
+The site uses fonts, colors and shared tokens from [RigpAI](vendor/rigpai). The [tonpa bundle](vendor/tonpa)
+supplies typography, spacing and Cuttings artwork. Both are subsets of the same
+[design release](https://github.com/rigpai/design). Tests verify the files against their release checksums.
+
+[`src/site.css`](src/site.css) lays out the index, About and missing pages. Each corpus uses a native
+`details` element so readers can inspect its revision, license and source without JavaScript.
+The pages load files from `/_assets/`. Preview them through a web server.
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1 --directory out

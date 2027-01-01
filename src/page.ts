@@ -11,11 +11,14 @@ const ENTITIES: Record<string, string> = {
 	'"': '&quot;',
 };
 const html = (text: string) => text.replace(/[&<>"]/g, (c) => ENTITIES[c] ?? c);
-const inWords = (iso: string) =>
-	new Intl.DateTimeFormat('en-US', {
-		dateStyle: 'long',
-		timeZone: 'UTC',
-	}).format(new Date(iso));
+const mediumDate = new Intl.DateTimeFormat('en-US', {
+	dateStyle: 'medium',
+	timeZone: 'UTC',
+});
+const longDate = new Intl.DateTimeFormat('en-US', {
+	dateStyle: 'long',
+	timeZone: 'UTC',
+});
 
 interface Options {
 	/** Where the site is served, with no final slash. */
@@ -58,10 +61,10 @@ const page = (
 <link rel="stylesheet" href="${root}${style}">
 </head>
 <body>
+<a class="skip" href="#content">Skip to content</a>
 <header>
 <a class="site" href="${root}">
 <picture><source srcset="${assets}/logo-dark.svg?v=${artworkVersion}" media="(prefers-color-scheme: dark)"><img src="${assets}/logo.svg?v=${artworkVersion}" alt="tonpa" width="85" height="24"></picture>
-<span>index</span>
 </a>
 <nav aria-label="Site">
 <a href="${root}"${current('home')}>Corpora</a>
@@ -69,9 +72,9 @@ const page = (
 <a href="${REPOSITORY}">Source</a>
 </nav>
 </header>
-<main>
+<main id="content" tabindex="-1">
 <div class="top">
-<h1>${html(title)}</h1>${rehearsal ? '\n<p class="notice">This is a test copy. Do not cite or link to its addresses.</p>' : ''}${intro ? `\n<p class="intro">${intro}</p>` : ''}
+<h1>${html(title)}</h1>${rehearsal ? '\n<p class="notice">This is a test copy. Do not cite or link to its addresses.</p>' : ''}${intro ? `\n<p>${intro}</p>` : ''}
 </div>
 ${body}
 </main>
@@ -91,11 +94,11 @@ const entry = (corpus: Corpus) => {
 	const address = corpus.address ?? repository;
 	const read = corpus.hosted ? `./${id}/` : address;
 	const name = html(repository.replace('https://github.com/', ''));
+	const date = new Date(corpus.committed_at);
 	const rows = [
-		row('Notes', corpus.notes.toLocaleString('en-US')),
 		row(
 			'Revision',
-			`<a href="${html(repository)}/commit/${html(commit)}">${html(commit.slice(0, 7))}</a>, ${inWords(corpus.committed_at)}`,
+			`<a href="${html(repository)}/commit/${html(commit)}">${html(commit.slice(0, 7))}</a>, ${longDate.format(date)}`,
 		),
 		row(
 			'License',
@@ -103,20 +106,26 @@ const entry = (corpus: Corpus) => {
 		),
 		row('Source', `<a href="${html(repository)}">${name}</a>`),
 	];
-	let install = '';
 	if (corpus.release) {
-		rows.push(row('Release', html(corpus.release.tag)));
-		install = `\n<p class="install"><span>Install</span> <code>yidam tonpa add ${name}</code></p>`;
+		rows.push(row('Release', `<samp>${html(corpus.release.tag)}</samp>`));
+		rows.push(row('Install', `<code>yidam tonpa add ${name}</code>`));
 	}
 	return `<section class="corpus">
 <div class="what">
+<div class="identity">
 <h2><a href="${html(read)}">${html(title)}</a></h2>
 <p class="address">${html(address.replace('https://', ''))}</p>
-<p>${html(corpus.description)}</p>${install}
 </div>
+<p>${html(corpus.description)}</p>
+</div>
+<span class="count">${corpus.notes.toLocaleString('en-US')} <span class="unit">${corpus.notes === 1 ? 'note' : 'notes'}</span></span>
+<span class="updated"><span class="unit">Updated </span><time datetime="${date.toISOString().slice(0, 10)}">${mediumDate.format(date)}</time></span>
+<details>
+<summary>Details<span class="sr"> for ${html(title)}</span></summary>
 <dl class="facts">
 ${rows.join('\n')}
 </dl>
+</details>
 </section>`;
 };
 
@@ -128,8 +137,14 @@ export const home = (corpora: Corpus[], options: Options) =>
 			up: './',
 			here: 'home',
 			intro:
-				'A corpus is a Git repository of linked notes, kept with <a href="https://github.com/goedelsoup/yidam">yidam</a>. These can be read, cited and installed. The same list is in <a href="./index.json">index.json</a>.',
-			body: corpora.map(entry).join('\n'),
+				'Browse public Git repositories of linked notes kept with <a href="https://github.com/rigpai/yidam">yidam</a>. View the list as <a href="./index.json">index.json</a>.',
+			body: `<div class="index">
+<div class="columns">
+<strong>${corpora.length} ${corpora.length === 1 ? 'corpus' : 'corpora'}</strong>
+<span aria-hidden="true">Notes</span><span aria-hidden="true">Updated</span>
+</div>
+${corpora.map(entry).join('\n')}
+</div>`,
 		},
 		options,
 	);
