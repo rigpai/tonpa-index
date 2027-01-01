@@ -1,5 +1,4 @@
-/* The pages this site writes itself. The build puts the tokens of rigpai/design in front of this file. Use its roles
-   here, such as --text-link, and never a colour. */
+/* Only the index, About and missing-page shell use this stylesheet. */
 * {
 	box-sizing: border-box;
 }
@@ -8,198 +7,295 @@ html {
 	text-size-adjust: 100%;
 }
 body {
-	max-width: 70rem;
+	max-width: var(--page-width);
 	margin: 0 auto;
-	padding: 0 var(--space-5);
+	padding: 0 var(--page-gutter);
 	background: var(--surface-base);
 	color: var(--text-primary);
-	font: var(--text-base) / var(--leading-relaxed) var(--font-ui);
-	overflow-wrap: break-word;
+	font: var(--text-base) / var(--leading-normal) var(--font-ui);
+	overflow-wrap: anywhere;
 }
 h1,
-h2 {
-	margin: 0;
-	font-family: var(--font-display);
-	font-weight: var(--weight-semibold);
-	letter-spacing: var(--tracking-tight);
-	line-height: var(--leading-tight);
-	text-wrap: balance;
-}
-h1 {
-	font-size: var(--text-4xl);
-}
-h2 {
-	font-size: var(--text-2xl);
-}
+h2,
 p,
 dl,
 dd {
 	margin: 0;
 }
+h1,
+h2 {
+	font: var(--heading-weight) var(--heading-size) / var(--leading-tight)
+		var(--font-display);
+	letter-spacing: var(--heading-tracking);
+	text-wrap: balance;
+}
+h1 {
+	font-size: var(--title-size);
+}
 a {
 	color: var(--text-link);
-	text-decoration-thickness: 1px;
 	text-underline-offset: 0.18em;
 }
 a:hover {
 	color: var(--text-link-hover);
-	text-decoration-thickness: 2px;
 }
 :focus-visible {
-	outline: 3px solid var(--border-focus);
-	outline-offset: 3px;
-	border-radius: var(--radius-xs);
+	outline: var(--border-thick) solid var(--border-focus);
+	outline-offset: var(--space-0-5);
 }
 code {
-	font: 0.9em var(--font-mono);
+	font: var(--text-sm) / var(--leading-normal) var(--font-mono);
+}
+.skip {
+	position: absolute;
+	top: var(--space-2);
+	transform: translateY(-150%);
+	padding: var(--space-inset-sm);
+	background: var(--surface-base);
+}
+.skip:focus {
+	transform: none;
 }
 
-header {
+header,
+nav {
 	display: flex;
+	align-items: center;
 	flex-wrap: wrap;
+}
+header {
 	justify-content: space-between;
-	align-items: center;
-	gap: var(--space-3) var(--space-8);
-	padding: var(--space-6) 0;
-}
-.site {
-	display: flex;
-	align-items: center;
-	gap: var(--space-4);
-	color: var(--text-secondary);
-	text-decoration: none;
-}
-.site:hover {
-	color: var(--text-primary);
-	text-decoration: underline;
+	gap: var(--space-2) var(--space-5);
+	padding: var(--space-4) 0;
+	border-bottom: var(--border-thin) solid var(--border-ui);
 }
 .site img {
 	display: block;
 }
 nav {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--space-2) var(--space-6);
+	gap: var(--space-5);
 }
+nav a {
+	color: var(--text-secondary);
+	text-decoration: none;
+	padding-block: var(--space-2);
+	border-bottom: var(--border-thick) solid transparent;
+}
+nav a:hover,
 nav a[aria-current] {
 	color: var(--text-primary);
-	font-weight: var(--weight-semibold);
-	text-decoration: none;
+	border-bottom-color: var(--text-accent);
 }
-
+nav a[aria-current] {
+	font-weight: var(--weight-semibold);
+}
+@media (width < 22rem) {
+	header {
+		padding-bottom: var(--space-2);
+	}
+	nav {
+		flex-basis: 100%;
+	}
+}
+main {
+	margin-top: var(--section-gap);
+}
 .top,
 .prose {
-	max-width: 42rem;
-}
-.top {
-	padding-top: var(--space-10);
+	max-width: 46rem;
 }
 .top p,
 .prose p {
-	margin-top: var(--space-4);
-}
-.intro {
-	padding-bottom: var(--space-12);
-	font-size: var(--text-lg);
+	margin-top: var(--stack-gap);
 }
 .notice {
-	padding: var(--space-3) var(--space-4);
+	padding: var(--space-inset-sm);
 	background: var(--surface-accent);
-	border: 1px solid var(--border-accent);
+	border: var(--border-thin) solid var(--border-accent);
 	border-radius: var(--radius-md);
 }
 .prose {
-	padding-bottom: var(--space-12);
+	line-height: var(--leading-relaxed);
+	padding-bottom: var(--space-10);
 }
 .prose h2 {
-	margin-top: var(--space-10);
+	margin-top: var(--section-gap);
 }
 .prose code {
 	padding: 0.1em 0.35em;
 	background: var(--surface-overlay);
 	border-radius: var(--radius-sm);
 }
-
-/* One corpus: what it is on the left, its facts on the right. */
+.index {
+	container-type: inline-size;
+	margin-top: var(--section-gap);
+	font-size: var(--index-description-size);
+}
+.columns,
 .corpus {
 	display: grid;
-	gap: var(--space-5) var(--space-12);
-	padding: var(--space-8) 0;
-	border-top: 1px solid var(--border-ui-strong);
-}
-.what {
-	min-width: 0;
-	max-width: 42rem;
-}
-.what p {
-	margin-top: var(--space-3);
-}
-.what .address {
-	margin-top: var(--space-1);
-	color: var(--text-secondary);
-	font-size: var(--text-sm);
-	overflow-wrap: anywhere;
-}
-.what .install {
-	display: flex;
-	flex-wrap: wrap;
+	grid-template-columns: minmax(0, 1fr) 5rem 7rem 5rem;
+	column-gap: var(--index-column-gap);
 	align-items: baseline;
-	gap: var(--space-1) var(--space-4);
-	width: fit-content;
-	max-width: 100%;
-	margin-top: var(--space-5);
-	padding: var(--space-3) var(--space-4);
-	background: var(--surface-raised);
-	border: 1px solid var(--border-ui);
-	border-radius: var(--radius-md);
+	padding-inline: var(--space-2);
 }
-.install span {
+.columns {
 	color: var(--text-secondary);
-	font-size: var(--text-sm);
+	padding-bottom: var(--space-2);
+	border-bottom: var(--border-thin) solid var(--border-ui-strong);
 }
-/* One click selects the whole command, so it can be copied without JavaScript. */
-.install code {
-	min-width: 0;
-	overflow-wrap: anywhere;
-	-webkit-user-select: all;
-	user-select: all;
+.columns strong {
+	color: var(--text-accent);
+	font-weight: var(--weight-semibold);
 }
-.facts {
-	display: grid;
-	align-content: start;
-	gap: var(--space-1-5);
-	font-size: var(--text-sm);
+.columns span:first-of-type,
+.count {
+	text-align: right;
 }
-.facts div {
-	display: grid;
-	grid-template-columns: 4.5rem minmax(0, 1fr);
-	gap: var(--space-3);
+.corpus {
+	position: relative;
+	padding-block: var(--index-inset);
+	border-bottom: var(--border-thin) solid var(--border-ui);
 }
+.corpus:last-child {
+	border-bottom: 0;
+}
+.identity {
+	display: flex;
+	align-items: baseline;
+	flex-wrap: wrap;
+	gap: var(--space-0-5) var(--space-3);
+}
+.identity h2 {
+	font-size: var(--index-entry-size);
+}
+.identity a {
+	color: var(--text-primary);
+	text-decoration: none;
+}
+.identity a:hover {
+	color: var(--text-link-hover);
+	text-decoration: underline;
+}
+.address,
+.facts a,
+.facts samp,
+.facts code {
+	font: var(--index-reference-size) / var(--leading-normal) var(--font-mono);
+}
+.address,
+.what > p,
+.updated,
 .facts dt {
 	color: var(--text-secondary);
 }
-
-footer {
-	padding: var(--space-6) 0 var(--space-12);
-	border-top: 1px solid var(--border-ui-strong);
-	color: var(--text-secondary);
-	font-size: var(--text-sm);
+.what > p {
+	margin-top: var(--index-line-gap);
+	max-width: 76ch;
+}
+.count,
+.updated {
+	font-variant-numeric: tabular-nums;
+}
+.sr,
+.unit {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+details {
+	grid-column: 1 / -1;
+}
+summary {
+	position: absolute;
+	inset-inline-end: 0;
+	top: var(--space-2);
+	padding: var(--space-1) var(--space-2);
+	color: var(--text-accent);
+	font-weight: var(--weight-medium);
+	cursor: pointer;
+	list-style: none;
+	border-radius: var(--radius-sm);
+}
+summary::-webkit-details-marker {
+	display: none;
+}
+summary::after {
+	content: "+" / "";
+	margin-inline-start: var(--space-1);
+}
+details[open] summary::after {
+	content: "−" / "";
+}
+summary:hover,
+details[open] summary {
+	background: var(--surface-accent);
+}
+.facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--stack-gap) var(--section-gap);
+	margin-top: var(--stack-gap);
+	padding: var(--space-3);
+	background: var(--surface-overlay);
+	border-radius: var(--radius-md);
+}
+.facts div {
+	min-width: 0;
+}
+.facts dt {
+	font-size: var(--index-reference-size);
+}
+.facts code {
+	-webkit-user-select: all;
+	user-select: all;
 }
 
-@media (min-width: 52rem) {
-	body {
-		padding: 0 var(--space-10);
+@container (width < 42rem) {
+	.columns span {
+		display: none;
 	}
-	h1 {
-		font-size: var(--text-5xl);
+	.columns {
+		display: block;
 	}
-	.top {
-		padding-top: var(--space-14);
+	.columns,
+	.corpus {
+		padding-inline: 0;
 	}
 	.corpus {
-		grid-template-columns: minmax(0, 1fr) 19rem;
+		grid-template-columns: auto 1fr;
+		column-gap: var(--space-4);
+	}
+	.what {
+		grid-column: 1 / -1;
+		margin-bottom: var(--space-2);
+	}
+	.identity {
+		row-gap: var(--space-1-5);
+	}
+	.identity h2 {
+		padding-inline-end: 5rem;
+	}
+	.address {
+		flex-basis: 100%;
+	}
+	.unit {
+		position: static;
+		clip-path: none;
+	}
+	.count,
+	.updated {
+		font-size: var(--index-reference-size);
 	}
 	.facts {
-		padding-top: var(--space-1-5);
+		display: grid;
 	}
+}
+footer {
+	padding: var(--section-gap) 0 var(--space-10);
+	border-top: var(--border-thin) solid var(--border-ui-strong);
+	color: var(--text-secondary);
+	font-size: var(--text-sm);
 }

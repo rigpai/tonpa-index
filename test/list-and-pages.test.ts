@@ -123,6 +123,33 @@ const pages = {
 	'o/a/node/x/gone/': missing(options),
 };
 
+test('the masthead links the tonpa logo alone and lets readers skip navigation', () => {
+	for (const page of Object.values(pages)) {
+		assert.match(
+			page,
+			/<a class="site"[^>]*>\s*<picture>.*<\/picture>\s*<\/a>/,
+		);
+		assert.match(page, /href="#content">Skip to content<\/a>/);
+		assert.match(page, /<main id="content" tabindex="-1">/);
+	}
+});
+
+test('the index keeps counts and dates visible when details are closed', () => {
+	const page = pages[''];
+	assert.match(page, />1 corpus</);
+	assert.match(home([entry, entry], options), />2 corpora</);
+	const [visible, details] = page.split('<details>');
+	assert.match(visible, /1,234/);
+	assert.match(visible, /<time datetime="2026-12-30">Dec 30, 2026<\/time>/);
+	assert.match(
+		details,
+		/<summary>Details<span[^>]*> for &lt;b&gt;<\/span><\/summary>/,
+	);
+	assert.match(details, /<dt>License<\/dt><dd>MIT<\/dd>/);
+	assert.match(details, /<dt>Source<\/dt>/);
+	assert.match(details, /\/commit\/abcdef0123456789/);
+});
+
 test('the pages escape text, and offer an install only for a release', () => {
 	const without = pages[''];
 	assert.match(without, /&lt;b&gt;/);
@@ -240,10 +267,10 @@ test('text has a contrast of at least 4.5 to 1, in light and dark', async () => 
 			.reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
 	};
 	const pairs = {
-		'--surface-base': ['primary', 'secondary', 'link', 'link-hover'],
+		'--surface-base': ['primary', 'secondary', 'link', 'link-hover', 'accent'],
 		'--surface-raised': ['primary', 'secondary'],
-		'--surface-overlay': ['primary'],
-		'--surface-accent': ['primary'],
+		'--surface-overlay': ['primary', 'secondary', 'link', 'link-hover'],
+		'--surface-accent': ['primary', 'accent'],
 	};
 	for (const scheme of [light, dark])
 		for (const [behind, texts] of Object.entries(pairs))

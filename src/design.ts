@@ -1,4 +1,4 @@
-// Use the parent tokens and fonts with tonpa's own artwork from rigpai/design.
+// Use the parent palette and fonts with tonpa’s type, spacing and artwork from rigpai/design.
 import { readFileSync } from 'node:fs';
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -15,9 +15,16 @@ export const artworkVersion = encodeURIComponent(
 /** The site's own files. An owner's name cannot start with `_`, so no corpus can be served here. */
 export const ASSETS = '_assets';
 
-const TOKENS = 'fonts colors typography spacing borders shadows motion semantic'
-	.split(' ')
-	.map((name) => join(vendor, 'tokens', `${name}.css`));
+const TOKENS = [
+	join(vendor, 'tokens/fonts.css'),
+	join(vendor, 'tokens/colors.css'),
+	join(tonpa, 'design/tokens/typography.css'),
+	join(tonpa, 'design/tokens/spacing.css'),
+	join(vendor, 'tokens/borders.css'),
+	join(vendor, 'tokens/shadows.css'),
+	join(vendor, 'tokens/motion.css'),
+	join(vendor, 'tokens/semantic.css'),
+];
 
 export const stylesheet = async () =>
 	(
