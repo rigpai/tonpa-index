@@ -32,4 +32,21 @@
   --space-inset-md:  var(--space-3) var(--space-5);      /* standard      */
   --space-inset-lg:  var(--space-4) var(--space-6);      /* card padding  */
   --space-inset-xl:  var(--space-6) var(--space-8);      /* section       */
+
+  /* Controls share a minimum height but can grow with their contents. */
+  --control-height-sm: var(--space-8);
+  --control-height-md: var(--space-10);
+  --control-height-lg: var(--space-12);
+  --field-height-sm: var(--control-height-sm);
+  --field-height-md: var(--control-height-md);
+  --field-gap: var(--space-1);
+  --panel-inset: clamp(var(--space-4), 5vw, var(--space-6));
+  --panel-footer-inset: var(--space-4) var(--panel-inset);
+  --panel-actions-wrap: wrap;
+  --page-width: 46rem;
+  --page-gutter: clamp(var(--space-4), 4vw, var(--space-6));
+  --label-inset: var(--space-0-5) var(--space-1-5);
+  --row-gap: var(--space-2);
+  --stack-gap: var(--space-4);
+  --section-gap: var(--space-8);
 }

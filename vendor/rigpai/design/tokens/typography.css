@@ -50,4 +50,12 @@
   --tracking-wider:    0.08em;
   --tracking-widest:   0.18em;
   --tracking-caps:     0.12em;   /* small-caps headings */
+
+  /* Page, panel and form typography */
+  --title-size: clamp(var(--text-3xl), 1.5rem + 2vw, var(--text-5xl));
+  --heading-size: var(--text-2xl);
+  --heading-weight: var(--weight-semibold);
+  --heading-tracking: var(--tracking-tight);
+  --field-leading: var(--leading-normal);
+  --control-leading: var(--leading-snug);
 }
