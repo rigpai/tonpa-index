@@ -89,14 +89,6 @@ nav a[aria-current] {
 nav a[aria-current] {
 	font-weight: var(--weight-semibold);
 }
-@media (width < 22rem) {
-	header {
-		padding-bottom: var(--space-2);
-	}
-	nav {
-		flex-basis: 100%;
-	}
-}
 main {
 	margin-top: var(--section-gap);
 }
@@ -130,6 +122,24 @@ main {
 	container-type: inline-size;
 	margin-top: var(--section-gap);
 	font-size: var(--index-description-size);
+}
+@media (width < 45rem) {
+	header {
+		gap: var(--space-1) var(--space-3);
+		padding-block: var(--space-2);
+	}
+	nav {
+		gap: var(--space-3);
+	}
+	main,
+	.index,
+	.prose h2 {
+		margin-top: var(--space-4);
+	}
+	.top p,
+	.prose p {
+		margin-top: var(--space-2);
+	}
 }
 .columns,
 .corpus {
@@ -259,27 +269,20 @@ details[open] summary {
 	}
 	.columns {
 		display: block;
+		padding-bottom: var(--space-1);
 	}
 	.columns,
 	.corpus {
 		padding-inline: 0;
 	}
 	.corpus {
-		grid-template-columns: auto 1fr;
+		grid-template-columns: auto minmax(0, 1fr);
+		padding-block: var(--space-2-5);
 		column-gap: var(--space-4);
 	}
 	.what {
 		grid-column: 1 / -1;
-		margin-bottom: var(--space-2);
-	}
-	.identity {
-		row-gap: var(--space-1-5);
-	}
-	.identity h2 {
-		padding-inline-end: 5rem;
-	}
-	.address {
-		flex-basis: 100%;
+		margin-bottom: var(--index-line-gap);
 	}
 	.unit {
 		position: static;
@@ -289,8 +292,45 @@ details[open] summary {
 	.updated {
 		font-size: var(--index-reference-size);
 	}
+	summary {
+		top: var(--space-0-5);
+		padding-block: var(--space-2);
+	}
 	.facts {
 		display: grid;
+		gap: var(--space-2) var(--space-4);
+		margin-top: var(--space-2);
+	}
+}
+/* Reserve the Details button and its focus ring beside the title alone on
+   phones, or beside the full identity when the address can fit inline. */
+@container (width < 32rem) {
+	.identity h2 {
+		min-height: var(--control-height-sm);
+		padding-inline-end: 5rem;
+	}
+	.address {
+		flex-basis: 100%;
+	}
+}
+@container (32rem <= width < 42rem) {
+	.identity {
+		row-gap: var(--index-line-gap);
+		min-height: var(--control-height-sm);
+		padding-inline-end: 5rem;
+	}
+	.facts {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.facts div:has(code) {
+		grid-column: 1 / -1;
+	}
+}
+@container (42rem <= width < 52rem) {
+	.columns,
+	.corpus {
+		grid-template-columns: minmax(0, 1fr) 4rem 6rem 5rem;
+		column-gap: var(--space-3);
 	}
 }
 footer {
