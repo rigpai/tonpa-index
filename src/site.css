@@ -163,6 +163,27 @@ button {
 	color: var(--text-primary);
 	font: inherit;
 }
+.query {
+	position: relative;
+	display: flex;
+	align-items: center;
+}
+.query svg {
+	position: absolute;
+	inset-inline-start: var(--space-3);
+	color: var(--text-secondary);
+	pointer-events: none;
+}
+.query input {
+	width: 100%;
+	padding-inline-start: var(--space-10);
+}
+.query:has(button:not([hidden])) input {
+	padding-inline-end: var(--space-16);
+}
+.query input::-webkit-search-cancel-button {
+	display: none;
+}
 input::placeholder {
 	color: var(--text-secondary);
 	opacity: 1;
@@ -185,16 +206,16 @@ mark {
 .corpus:has(details[open]) .hint {
 	display: none;
 }
-.empty {
-	padding-block: var(--stack-gap);
-}
-button {
+.query button {
+	position: absolute;
+	inset-inline-end: var(--space-1);
+	padding-inline: var(--space-2);
 	color: var(--text-accent);
 	font-weight: var(--weight-medium);
 	border-color: transparent;
 	min-height: var(--control-height-sm);
 }
-button:hover {
+.query button:hover {
 	background: var(--surface-accent);
 }
 .columns,
@@ -213,6 +234,13 @@ button:hover {
 .columns [role="status"] {
 	color: var(--text-accent);
 	font-weight: var(--weight-semibold);
+}
+/* With no rows the footer already provides the divider. */
+.index:not(:has(.corpus:not([hidden]))) :is(.bar, .columns) {
+	border-bottom: 0;
+}
+.index:not(:has(.corpus:not([hidden]))) .columns span {
+	display: none;
 }
 .columns span:first-of-type,
 .count {
@@ -357,8 +385,7 @@ details[open] summary {
 		margin-top: var(--space-2);
 	}
 }
-/* Reserve the Details button and its focus ring beside the title alone on
-   phones, or beside the full identity when the address can fit inline. */
+/* Keep the full width for the name and address. Details shares the metadata row. */
 @container (width < 32rem) {
 	.bar {
 		display: grid;
@@ -371,8 +398,10 @@ details[open] summary {
 	search {
 		display: contents;
 	}
-	input {
+	.query {
 		grid-column: 1 / -1;
+	}
+	input {
 		font-size: var(--text-base);
 	}
 	select {
@@ -388,12 +417,33 @@ details[open] summary {
 	.bar:has(search[hidden]) .columns {
 		grid-row: 1;
 	}
-	.identity h2 {
-		min-height: var(--control-height-sm);
-		padding-inline-end: 5rem;
+	.corpus {
+		grid-template-columns: auto minmax(0, 1fr) 5rem;
+		grid-template-rows: auto minmax(var(--control-height-sm), auto) auto;
+		column-gap: var(--space-2);
+		align-items: center;
+		padding-block-end: var(--space-1);
+	}
+	.identity {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 	}
 	.address {
-		flex-basis: 100%;
+		text-wrap: balance;
+	}
+	details {
+		position: relative;
+	}
+	summary {
+		top: auto;
+		bottom: 100%;
+		display: flex;
+		align-items: center;
+		padding-block: var(--space-1);
+		min-height: var(--control-height-sm);
+	}
+	.facts {
+		margin-block: var(--space-1) var(--space-2);
 	}
 }
 @container (32rem <= width < 42rem) {
