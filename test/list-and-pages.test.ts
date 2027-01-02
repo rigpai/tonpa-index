@@ -155,10 +155,15 @@ test('the static index shows all rows and hides controls until search is ready',
 	assert.match(page, /<search hidden/);
 	assert.match(page, /type="search" aria-label="Search corpora"/);
 	assert.match(page, /role="status">2 corpora/);
+	assert.match(
+		page,
+		/<button type="button" aria-label="Clear search" hidden>Clear<\/button>/,
+	);
+	assert.doesNotMatch(page, /No matches|No corpora listed yet/);
 	assert.equal(page.match(/<section class="corpus"/g)?.length, 2);
 	assert.match(page, /data-notes="0"/);
 	assert.match(page, /data-updated="2026-12-30T04:00:00.000Z"/);
-	assert.match(home([], options), /No corpora listed yet/);
+	assert.match(home([], options), /role="status">No corpora listed yet\./);
 });
 
 test('the static list starts in title order without reordering index.json', () => {
@@ -185,12 +190,12 @@ test('the pages escape text, and offer an install only for a release', () => {
 	assert.match(without, /x &amp; y/);
 	assert.match(without, /1,234/);
 	assert.match(without, /December 30, 2026/);
-	assert.match(without, /<p class="address">t\.example\/o\/a</);
+	assert.match(without, /<p class="address">t\.example\/<wbr>o\/<wbr>a</);
 	assert.doesNotMatch(without, /tonpa add|Release/);
 	assert.match(home([{ ...entry, release }], options), /tonpa add o\/a</);
 	const elsewhere = home([{ ...entry, hosted: false, address: null }], options);
 	assert.match(elsewhere, /<h2><a href="https:\/\/github\.com\/o\/a">/);
-	assert.match(elsewhere, /<p class="address">github\.com\/o\/a</);
+	assert.match(elsewhere, /<p class="address">github\.com\/<wbr>o\/<wbr>a</);
 });
 
 test("every file that a page loads is one of the site's own, and is there", async () => {

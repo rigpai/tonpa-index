@@ -108,7 +108,8 @@ supplies typography, spacing and Cuttings artwork. Both are subsets of the same
 [`src/site.css`](src/site.css) lays out the index, About and missing pages. Each corpus uses a native
 `details` element so readers can inspect its revision, license and source without JavaScript.
 On the index, [`src/search.js`](src/search.js) filters titles, descriptions, addresses, sources and licenses as
-readers type. It highlights literal matches and sorts by title, note count or revision date. Searches stay in
+readers type. It highlights literal matches and sorts by title, note count or revision date. **Clear** restores
+all rows and returns focus to the field, keeping the chosen order and open details. Searches stay in
 the browser. The index allows only the script whose hash matches the build. If it cannot run, all entries
 remain visible and the search and sort controls stay hidden.
 

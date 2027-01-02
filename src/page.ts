@@ -124,7 +124,7 @@ const entry = (corpus: Corpus) => {
 <div class="what">
 <div class="identity">
 <h2><a href="${html(read)}">${html(title)}</a></h2>
-<p class="address">${html(address.replace('https://', ''))}</p>
+<p class="address">${html(address.replace('https://', '')).replaceAll('/', '/<wbr>')}</p>
 </div>
 <p>${html(corpus.description)}</p>
 </div>
@@ -151,7 +151,13 @@ export const home = (corpora: Corpus[], options: Options) =>
 			body: `<div class="index">
 <div class="bar">
 <search hidden aria-label="Corpora">
+<div class="query">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+<circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/>
+</svg>
 <input type="search" aria-label="Search corpora" placeholder="Search by title, owner or license">
+<button type="button" aria-label="Clear search" hidden>Clear</button>
+</div>
 <select aria-label="Sort by">
 <option value="title">Title A–Z</option>
 <option value="recent">Recently updated</option>
@@ -159,7 +165,7 @@ export const home = (corpora: Corpus[], options: Options) =>
 </select>
 </search>
 <div class="columns">
-<div role="status">${corpora.length} ${corpora.length === 1 ? 'corpus' : 'corpora'}</div>
+<div role="status">${corpora.length ? `${corpora.length} ${corpora.length === 1 ? 'corpus' : 'corpora'}` : 'No corpora listed yet.'}</div>
 <span aria-hidden="true">Notes</span><span aria-hidden="true">Updated</span>
 </div>
 </div>
@@ -169,7 +175,6 @@ ${corpora
 	.map(entry)
 	.join('\n')}
 </div>
-${corpora.length ? '<p class="empty" hidden>No matching corpora. <button type="button">Clear search</button></p>' : '<p class="empty">No corpora listed yet.</p>'}
 </div>`,
 		},
 		options,

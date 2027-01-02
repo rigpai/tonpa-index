@@ -3,8 +3,9 @@ const tools = document.querySelector('search');
 const input = tools.querySelector('input');
 const order = tools.querySelector('select');
 const entries = document.querySelector('.entries');
-const count = document.querySelector('[role="status"]');
-const empty = document.querySelector('.empty');
+const count = document.querySelector('.columns [role="status"]');
+const total = count.textContent;
+const clear = tools.querySelector('button');
 
 const rows = Array.from(entries.children, (row) => {
 	const summary = row.querySelector('.what');
@@ -18,6 +19,7 @@ const rows = Array.from(entries.children, (row) => {
 			return {
 				node,
 				text: node.textContent,
+				address: field.classList.contains('address'),
 				label: field.dataset.search,
 			};
 		},
@@ -38,6 +40,33 @@ function sort() {
 	for (const { row } of rows) entries.append(row);
 }
 
+// Keep the same line breaks as the static address, even inside a match.
+// A word break adds no character to copied text or to the next search.
+function addressParts(text) {
+	return text
+		.split('/')
+		.flatMap((part, i) =>
+			i ? ['/', document.createElement('wbr'), part] : [part],
+		);
+}
+
+// Only fields with a current or previous match need new content.
+function highlight({ node, text, address }, pattern) {
+	const parts = pattern ? text.split(pattern) : [text];
+	const matched = parts.length > 1;
+	if (!matched && !node.querySelector('mark')) return false;
+	node.replaceChildren(
+		...parts.flatMap((part, i) => {
+			const content = address ? addressParts(part) : [part];
+			if (i % 2 === 0) return content;
+			const mark = document.createElement('mark');
+			mark.append(...content);
+			return [mark];
+		}),
+	);
+	return matched;
+}
+
 function filter() {
 	const term = input.value.trim();
 	const literal = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -46,20 +75,9 @@ function filter() {
 	for (const { row, fields, hint } of rows) {
 		hint.replaceChildren();
 		let matched = !pattern;
-		for (const { node, text, label } of fields) {
-			const parts = pattern ? text.split(pattern) : [text];
-			if (parts.length === 1) {
-				if (node.childElementCount) node.textContent = text;
-				continue;
-			}
-			node.replaceChildren(
-				...parts.map((part, i) => {
-					if (i % 2 === 0) return part;
-					const mark = document.createElement('mark');
-					mark.textContent = part;
-					return mark;
-				}),
-			);
+		for (const field of fields) {
+			if (!highlight(field, pattern)) continue;
+			const { node, label } = field;
 			// A hit only inside collapsed details should still explain the match.
 			if (!matched && label)
 				hint.append(
@@ -72,14 +90,15 @@ function filter() {
 		row.hidden = !matched;
 		if (matched) shown++;
 	}
-	count.textContent = `${term ? `${shown} of ${rows.length}` : shown} ${rows.length === 1 ? 'corpus' : 'corpora'}`;
-	empty.hidden = shown !== 0;
+	count.textContent =
+		shown === 0 ? 'No matches' : term ? `${shown} of ${total}` : total;
+	clear.hidden = !input.value;
 }
 
 if (rows.length) {
 	input.addEventListener('input', filter);
 	order.addEventListener('change', sort);
-	empty.querySelector('button').addEventListener('click', () => {
+	clear.addEventListener('click', () => {
 		input.value = '';
 		filter();
 		input.focus();
