@@ -145,9 +145,38 @@ test('the index keeps counts and dates visible when details are closed', () => {
 		details,
 		/<summary>Details<span[^>]*> for &lt;b&gt;<\/span><\/summary>/,
 	);
-	assert.match(details, /<dt>License<\/dt><dd>MIT<\/dd>/);
-	assert.match(details, /<dt>Source<\/dt>/);
+	assert.match(details, /<dt>License<\/dt><dd data-search="License">MIT<\/dd>/);
+	assert.match(details, /<dt>Source<\/dt><dd data-search="Source">/);
 	assert.match(details, /\/commit\/abcdef0123456789/);
+});
+
+test('the static index shows all rows and hides controls until search is ready', () => {
+	const page = home([entry, { ...entry, notes: 0 }], options);
+	assert.match(page, /<search hidden/);
+	assert.match(page, /type="search" aria-label="Search corpora"/);
+	assert.match(page, /role="status">2 corpora/);
+	assert.equal(page.match(/<section class="corpus"/g)?.length, 2);
+	assert.match(page, /data-notes="0"/);
+	assert.match(page, /data-updated="2026-12-30T04:00:00.000Z"/);
+	assert.match(home([], options), /No corpora listed yet/);
+});
+
+test('the static list starts in title order without reordering index.json', () => {
+	const corpora = [
+		{ ...entry, title: 'Zebra' },
+		{
+			...entry,
+			title: 'apple',
+			id: 'o/b',
+			repository: 'https://github.com/o/b',
+		},
+	];
+	const page = home(corpora, options);
+	assert.deepEqual(
+		Array.from(page.matchAll(/<h2><a [^>]+>([^<]+)<\/a>/g), (m) => m[1]),
+		['apple', 'Zebra'],
+	);
+	assert.equal(corpora[0].title, 'Zebra');
 });
 
 test('the pages escape text, and offer an install only for a release', () => {
@@ -194,12 +223,22 @@ test("every file that a page loads is one of the site's own, and is there", asyn
 			'': home([entry], { ...options, style }),
 		})) {
 			assert.match(text, /alt="tonpa" width="85" height="24"/);
-			assert.doesNotMatch(text, /<script|<style|style=/);
+			assert.doesNotMatch(text, /<style|style=/);
+			if (path === '') {
+				const script = await readFile(join(out, ASSETS, 'search.js'));
+				const hash = Buffer.from(sha256(script), 'hex').toString('base64');
+				assert.ok(text.includes(`script-src 'sha256-${hash}'`));
+				assert.ok(text.includes(`integrity="sha256-${hash}"`));
+				assert.match(
+					text,
+					/<script defer src="\.\/_assets\/search\.js\?v=\w+"/,
+				);
+			} else assert.doesNotMatch(text, /<script|script-src/);
 			const loads = [
 				...text.matchAll(/(?:src|srcset)="([^"]+)"|<link [^>]*href="([^"]+)"/g),
 				...text.matchAll(/og:image" content="([^"]+)"/g),
 			].map(([, a, b]) => a ?? b);
-			assert.equal(loads.length, 6, path);
+			assert.equal(loads.length, path ? 6 : 7, path);
 			for (const address of loads)
 				await load(address, `${options.site}/${path}`);
 		}
@@ -271,11 +310,15 @@ test('text has a contrast of at least 4.5 to 1, in light and dark', async () => 
 		'--surface-raised': ['primary', 'secondary'],
 		'--surface-overlay': ['primary', 'secondary', 'link', 'link-hover'],
 		'--surface-accent': ['primary', 'accent'],
+		'--match-bg': ['--match-fg'],
 	};
 	for (const scheme of [light, dark])
 		for (const [behind, texts] of Object.entries(pairs))
 			for (const text of texts) {
-				const [low, high] = [`--text-${text}`, behind]
+				const [low, high] = [
+					text.startsWith('--') ? text : `--text-${text}`,
+					behind,
+				]
 					.map((name) => luminance(scheme, name))
 					.toSorted((a, b) => a - b);
 				const ratio = (high + 0.05) / (low + 0.05);

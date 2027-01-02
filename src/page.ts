@@ -1,5 +1,10 @@
-// The three pages this site writes itself. They load only the files that design.ts writes, and run no JavaScript.
-import { ASSETS, artworkVersion } from './design.ts';
+// The three pages this site writes itself. Only the index enhances its static list with search.
+import {
+	ASSETS,
+	artworkVersion,
+	searchIntegrity,
+	searchPath,
+} from './design.ts';
 import type { Corpus } from './types.ts';
 
 const REPOSITORY = 'https://github.com/rigpai/tonpa-index';
@@ -44,6 +49,10 @@ const page = (
 ) => {
 	const root = html(up);
 	const assets = `${root}${ASSETS}`;
+	const script =
+		here === 'home'
+			? `<script defer src="${root}${searchPath}" integrity="${searchIntegrity}"></script>\n`
+			: '';
 	const current = (item: Page['here']) =>
 		item === here ? ' aria-current="page"' : '';
 	return `<!doctype html>
@@ -51,7 +60,7 @@ const page = (
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'${script ? `; script-src '${searchIntegrity}'` : ''}">
 <meta name="referrer" content="no-referrer">${rehearsal ? '\n<meta name="robots" content="noindex">' : ''}
 <title>${html(title)} · tonpa index</title>
 <meta property="og:title" content="${html(title)} · tonpa index">
@@ -59,7 +68,7 @@ const page = (
 <link rel="icon" href="${assets}/favicon.svg?v=${artworkVersion}">
 <link rel="apple-touch-icon" href="${assets}/app-icon-180.png?v=${artworkVersion}">
 <link rel="stylesheet" href="${root}${style}">
-</head>
+${script}</head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
 <header>
@@ -86,8 +95,8 @@ ${body}
 `;
 };
 
-const row = (term: string, value: string) =>
-	`<div><dt>${term}</dt><dd>${value}</dd></div>`;
+const row = (term: string, value: string, searchable = false) =>
+	`<div><dt>${term}</dt><dd${searchable ? ` data-search="${term}"` : ''}>${value}</dd></div>`;
 
 const entry = (corpus: Corpus) => {
 	const { id, repository, title, license, license_note, commit } = corpus;
@@ -103,14 +112,15 @@ const entry = (corpus: Corpus) => {
 		row(
 			'License',
 			html(license_note ? `${license}. ${license_note}` : license),
+			true,
 		),
-		row('Source', `<a href="${html(repository)}">${name}</a>`),
+		row('Source', `<a href="${html(repository)}">${name}</a>`, true),
 	];
 	if (corpus.release) {
 		rows.push(row('Release', `<samp>${html(corpus.release.tag)}</samp>`));
 		rows.push(row('Install', `<code>yidam tonpa add ${name}</code>`));
 	}
-	return `<section class="corpus">
+	return `<section class="corpus" data-notes="${corpus.notes}" data-updated="${date.toISOString()}">
 <div class="what">
 <div class="identity">
 <h2><a href="${html(read)}">${html(title)}</a></h2>
@@ -139,11 +149,27 @@ export const home = (corpora: Corpus[], options: Options) =>
 			intro:
 				'Browse public Git repositories of linked notes kept with <a href="https://github.com/rigpai/yidam">yidam</a>. View the list as <a href="./index.json">index.json</a>.',
 			body: `<div class="index">
+<div class="bar">
+<search hidden aria-label="Corpora">
+<input type="search" aria-label="Search corpora" placeholder="Search by title, owner or license">
+<select aria-label="Sort by">
+<option value="title">Title A–Z</option>
+<option value="recent">Recently updated</option>
+<option value="notes">Most notes</option>
+</select>
+</search>
 <div class="columns">
-<strong>${corpora.length} ${corpora.length === 1 ? 'corpus' : 'corpora'}</strong>
+<div role="status">${corpora.length} ${corpora.length === 1 ? 'corpus' : 'corpora'}</div>
 <span aria-hidden="true">Notes</span><span aria-hidden="true">Updated</span>
 </div>
-${corpora.map(entry).join('\n')}
+</div>
+<div class="entries">
+${corpora
+	.toSorted((a, b) => a.title.localeCompare(b.title, 'en'))
+	.map(entry)
+	.join('\n')}
+</div>
+${corpora.length ? '<p class="empty" hidden>No matching corpora. <button type="button">Clear search</button></p>' : '<p class="empty">No corpora listed yet.</p>'}
 </div>`,
 		},
 		options,

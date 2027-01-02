@@ -15,6 +15,11 @@ export const artworkVersion = encodeURIComponent(
 /** The site's own files. An owner's name cannot start with `_`, so no corpus can be served here. */
 export const ASSETS = '_assets';
 
+const search = readFileSync(here('./search.js'));
+const digest = sha256(search);
+export const searchIntegrity = `sha256-${Buffer.from(digest, 'hex').toString('base64')}`;
+export const searchPath = `${ASSETS}/search.js?v=${digest.slice(0, 8)}`;
+
 const TOKENS = [
 	join(vendor, 'tokens/fonts.css'),
 	join(vendor, 'tokens/colors.css'),
@@ -42,6 +47,7 @@ export async function writeDesign(out: string): Promise<string> {
 	await cp(join(vendor, 'tokens/fonts'), join(to, 'fonts'), {
 		recursive: true,
 	});
+	await writeFile(join(to, 'search.js'), search);
 	const css = await stylesheet();
 	await writeFile(join(to, 'site.css'), css);
 	// The CDN can answer with an old copy. A new address keeps new pages from using old styles.
