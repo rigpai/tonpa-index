@@ -141,6 +141,62 @@ main {
 		margin-top: var(--space-2);
 	}
 }
+/* The static index stays usable until search is ready. */
+.index [hidden] {
+	display: none;
+}
+search {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: var(--space-2);
+	margin-bottom: var(--stack-gap);
+}
+input,
+select,
+button {
+	min-width: 0;
+	min-height: var(--field-height-md);
+	padding-inline: var(--space-3);
+	border: var(--border-thin) solid var(--control-border);
+	border-radius: var(--radius-md);
+	background: var(--surface-base);
+	color: var(--text-primary);
+	font: inherit;
+}
+input::placeholder {
+	color: var(--text-secondary);
+	opacity: 1;
+}
+select,
+button {
+	cursor: pointer;
+}
+mark {
+	background: var(--match-bg);
+	color: var(--match-fg);
+	text-decoration: underline;
+	text-underline-offset: 0.15em;
+}
+.hint:not(:empty) {
+	margin-top: var(--index-line-gap);
+	font-size: var(--index-reference-size);
+	color: var(--text-secondary);
+}
+.corpus:has(details[open]) .hint {
+	display: none;
+}
+.empty {
+	padding-block: var(--stack-gap);
+}
+button {
+	color: var(--text-accent);
+	font-weight: var(--weight-medium);
+	border-color: transparent;
+	min-height: var(--control-height-sm);
+}
+button:hover {
+	background: var(--surface-accent);
+}
 .columns,
 .corpus {
 	display: grid;
@@ -154,7 +210,7 @@ main {
 	padding-bottom: var(--space-2);
 	border-bottom: var(--border-thin) solid var(--border-ui-strong);
 }
-.columns strong {
+.columns [role="status"] {
 	color: var(--text-accent);
 	font-weight: var(--weight-semibold);
 }
@@ -165,10 +221,9 @@ main {
 .corpus {
 	position: relative;
 	padding-block: var(--index-inset);
-	border-bottom: var(--border-thin) solid var(--border-ui);
 }
-.corpus:last-child {
-	border-bottom: 0;
+.corpus:not([hidden]) ~ .corpus {
+	border-top: var(--border-thin) solid var(--border-ui);
 }
 .identity {
 	display: flex;
@@ -305,6 +360,34 @@ details[open] summary {
 /* Reserve the Details button and its focus ring beside the title alone on
    phones, or beside the full identity when the address can fit inline. */
 @container (width < 32rem) {
+	.bar {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--space-2);
+		padding-bottom: var(--space-1);
+		border-bottom: var(--border-thin) solid var(--border-ui-strong);
+	}
+	search {
+		display: contents;
+	}
+	input {
+		grid-column: 1 / -1;
+		font-size: var(--text-base);
+	}
+	select {
+		grid-column: 2;
+		min-height: var(--field-height-sm);
+		padding-inline: var(--space-2);
+	}
+	.columns {
+		grid-area: 2 / 1;
+		border: 0;
+		padding-bottom: 0;
+	}
+	.bar:has(search[hidden]) .columns {
+		grid-row: 1;
+	}
 	.identity h2 {
 		min-height: var(--control-height-sm);
 		padding-inline-end: 5rem;
